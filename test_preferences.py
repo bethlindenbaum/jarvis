@@ -1,0 +1,48 @@
+import io
+import runpy
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+import memory
+from preferences import Preferences
+
+
+class PreferenceTests(unittest.TestCase):
+    def test_guesses_and_questions_are_not_evidence(self):
+        p = Preferences()
+        for text in ("My favorite color is blue?", 'You said "my favorite color is blue".',
+                     "Do you know my favorite color?", "how did you know that"):
+            p.observe(text)
+        self.assertEqual(p.facts, {})
+
+    def test_update(self):
+        p = Preferences()
+        p.observe("My favorite color is deep blue.")
+        self.assertEqual(p.observe("What's my favorite color?"), "color")
+        p.observe("i told you it is just blue")
+        p.observe("what is my favorite number")
+        p.observe("it is 17")
+        self.assertEqual(p.facts, {"color": "blue", "number": "17"})
+
+    def test_no_assistant_claims_in_summary_input(self):
+        turns = [{"role": "user", "content": "hello"},
+                 {"role": "assistant", "content": "Your favorite color is deep blue."}]
+        with patch("ollama.chat", return_value={"message": {"content": "{}"}}) as call:
+            self.assertEqual(memory.update_summary("", turns, [40]), "")
+        self.assertNotIn("deep blue", call.call_args.kwargs["messages"][1]["content"])
+
+    def test_chat(self):
+        lines = ["hello", "do you know my favorite color", "it is blue",
+                 "what is my favorite color", "explain in 3 paragraphs",
+                 "/clear", "what is my favorite color", "exit"]
+        out = io.StringIO()
+        with patch("builtins.input", side_effect=lines), redirect_stdout(out), \
+                patch("ollama.chat", return_value={"message": {"content": "Deep blue."}}) as chat:
+            state = runpy.run_path(str(Path(__file__).with_name("main.py")))
+        self.assertEqual(chat.call_count, 3)
+        self.assertEqual(out.getvalue().count("don't have a confirmed favorite color"), 2)
+        self.assertIn("Wayne: blue", out.getvalue())
+        self.assertEqual(chat.call_args.kwargs["messages"][-1]["content"], lines[4])
+        self.assertEqual(state["preferences"].facts, {})
