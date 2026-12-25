@@ -10,6 +10,46 @@ from preferences import Preferences
 
 
 class PreferenceTests(unittest.TestCase):
+    def test_both_terminal_sessions(self):
+        lines = [
+            "hello", "what is my favirite color", "it is blue",
+            "what is my favorite color", "/clear",
+            "hello", "good how are you", "good. do you know my favorite color",
+            "it is blue", "what is my favorite number", "it is 17",
+            "explain transistors to me", "what is my favorite color",
+            "what is my favorite number", "i told you my favorite color", "exit",
+        ]
+        out = io.StringIO()
+        with patch("builtins.input", side_effect=lines), redirect_stdout(out), \
+                patch("ollama.chat", return_value={"message": {"content": "Deep blue."}}):
+            state = runpy.run_path(str(Path(__file__).with_name("main.py")))
+        self.assertEqual(out.getvalue().count("don't have a confirmed favorite color"), 2)
+        self.assertEqual(out.getvalue().count("Wayne: blue\n"), 3)
+        self.assertIn("Wayne: 17\n", out.getvalue())
+        self.assertEqual(state["preferences"].facts, {"color": "blue", "number": "17"})
+
+    def test_lead_ins_and_corrections(self):
+        p = Preferences()
+        self.assertEqual(p.observe("Hey, do you remember what my favourite colour is?"), "color")
+        p.observe("It's deep blue.")
+        self.assertEqual(p.facts["color"], "deep blue")
+        p.observe("Actually, my favorite color is green.")
+        p.observe("Good! What's my favrotie ice cream flavor?")
+        p.observe("It’s mint chip.")
+        self.assertEqual(p.facts, {"color": "green", "ice cream flavor": "mint chip"})
+
+    def test_ambiguous_answers_and_stale_context(self):
+        for text in ("It is blue?", "It's probably blue.", "Actually, I don't know."):
+            p = Preferences()
+            p.observe("What's my favorite color?")
+            p.observe(text)
+            p.observe("It is 17.")
+            self.assertEqual(p.facts, {})
+        p.observe("What is my favorite number?")
+        p.observe("Let's talk about the weather.")
+        p.observe("It is sunny.")
+        self.assertEqual(p.facts, {})
+
     def test_guesses_and_questions_are_not_evidence(self):
         p = Preferences()
         for text in ("My favorite color is blue?", 'You said "my favorite color is blue".',
