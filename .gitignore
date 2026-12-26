@@ -7,3 +7,6 @@ __pycache__/
 # Local memory database and SQLite sidecar files
 /data/wayne.db
 /data/wayne.db-*
+
+# Local benchmark transcripts and measurements
+/benchmark_results/

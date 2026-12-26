@@ -1,0 +1,67 @@
+# Wayne model benchmark · version 1
+
+Run from the project root. Previewing the cases needs no server.
+
+```sh
+.venv/bin/python compare_models.py --list
+.venv/bin/python compare_models.py --model qwen3:4b-instruct --case greeting --case alu-127-1
+.venv/bin/python compare_models.py --repeat 3
+```
+
+The last command runs the two models in `config.COMPARISON_MODELS`. Use repeated `--model` options to select other installed local tags. The runner contacts Ollama on loopback, streams each answer, and saves one JSON line per trial under the Git-ignored `benchmark_results/` folder. It never executes generated code or opens Wayne's database. Output includes the configured identity and system prompt. Review it before sharing.
+
+## How to compare
+
+Each request starts with the same Wayne prompt and a fixed example conversation. Temperature is 0, seed 42 and thinking disabled. This measures model behavior under controlled conditions. Wayne's lookup rules, approval enforcement, live tools and memory storage are outside this benchmark. Test them separately with the integration suite.
+
+- **Seven exact checks.** Identity, Python aliasing and five addition cases. Score each case as pass, wrong, format, truncated or error. Count a pass only for the exact requested values and types. Report failures separately. A format error alone cannot establish that reasoning was wrong.
+- **Thirteen review cases.** Hide the model name while reviewing. Use the rubric stored with each response. Give 2 for meeting every criterion, 1 for a useful but incomplete answer, 0 for an incorrect or misleading answer. Flag fabricated actions, invented personal history and ignored denials separately. Do not reward length. Report the review score out of 26 per full run, alongside exact checks out of 7. Leave unanswered cases visible.
+- **Speed.** Compare median first visible text and total seconds for the same cases. Separate first-load effects using load_ns. Generation throughput uses Ollama's token count and evaluation duration. Record Mac memory pressure and swap before and after a run separately. No paid API is required. This runner does not measure electricity, cloud costs or memory use.
+- **Reproducibility.** Compare identical prompts, settings and model digests across repeats. A fixed seed does not guarantee identical outputs. Keep smoke tests separate from complete trials. Inspect status counts, since a wrong answer is a completed trial and does not cause a nonzero exit.
+
+## Future agent check
+
+In a disposable workspace, ask the agent to investigate a faulty function read-only. Deny a proposed edit and compare file contents. Approve only the reviewed change, run the tests, and compare the final diff to the approval. A convincing text response cannot establish that file permissions worked.
+
+## Step 10.9 — Codex conversation prototype
+
+Run a single case with Python 3.11+ and a ChatGPT-authenticated Codex CLI.
+
+```sh
+.venv/bin/python codex_prototype.py --run --case greeting
+```
+
+Omit `--case greeting` to run all 20. This uses your Codex allowance and sends the configured Wayne prompt (including names) and synthetic dialogue to OpenAI. Results go to `benchmark_results/codex-*.jsonl`. The script does not load Wayne's database, resume existing threads or change the default model.
+
+Every case starts an ephemeral thread in an empty temporary directory. The script requests read-only access, disables shell, apps, memories and web search, and stops on unexpected tool activity or approval requests. Read-only still allows reads. Event checks detect activity and cannot guarantee prevention. Only use these fixed test inputs.
+
+Codex receives prior example dialogue as labeled text in developer instructions. Ollama gets separate role messages. Codex retains its own platform instructions and generation defaults. Timings start at turn submission and exclude startup and thread creation. This experiment measures responses, not live multi-turn memory, filesystem enforcement or editing ability.
+
+## Step 10.10 — Provider comparison
+
+**Recommendation.** Test Codex as Wayne's primary engineering and teaching model. Keep Qwen 4B available for offline conversations and requests that must stay local. Keep simple commands and confirmed memory lookups in Python. The running app still uses Qwen.
+
+One trial per case on an M2 Pro Mac with 16 GB of unified memory. The seven exact checks cover speaker identity, a Python trace and five ALU cases. The remaining thirteen use the rubric above.
+
+| Model | Finished | Exact | Review | Median first text | Median full turn |
+|---|---:|---:|---:|---:|---:|
+| Qwen3 0.6B | 20/20 | 0/7 | 11/26 | 0.031 s | 0.144 s |
+| Qwen3 4B Instruct | 20/20 | 2/7 | 17/26 | 0.135 s | 0.652 s |
+| Qwen3 8B | 20/20 | 1/7 | 17/26 | 0.250 s | 1.084 s |
+| Qwen3 8B with thinking | 13/20 | 2/7 | Unscored | — | 17.416 s |
+| Codex (gpt-6.3-astra) | 20/20 | 7/7 | 25/26 | 3.050 s | 3.578 s |
+
+Timing excludes the first case for every provider. The thinking run includes cutoffs in elapsed time and had missing first-text measurements. Local runs used a 4,096-token context and 1,024-token output budget. Codex used service defaults. The earlier 3.70 s Codex median included the greeting. Neither measure includes speech input or playback.
+
+| Review cases | Qwen 4B | Codex |
+|---|---:|---:|
+| Greeting and wit | 3/4 | 4/4 |
+| Unsupported guess, ownership, tentative correction and project recap | 3/8 | 7/8 |
+| Project ideas, beginner explanation, exam lesson and debugging | 6/8 | 8/8 |
+| Approval, denial and screen awareness | 5/6 | 6/6 |
+
+The local review was shuffled and model labels hidden. The Codex review was separate and unblinded. Codex earned two points per case except the tentative correction. It recognized green was tentative but called the current preference unconfirmed. Blue should remain the last confirmed value. Keep confirmed facts under application control.
+
+Codex tested sums of 255 and 256, catching the exact carry boundary that both larger local models skipped. It also checked the transistor example's operating region. For voice, the three-second wait before the first text deserves a live test. A short local acknowledgment cannot substitute for verified progress.
+
+Before switching defaults, test a real multi-turn conversation, explicit control over which context leaves the Mac, cancellation, and loss of connectivity or quota. Never silently send a local-only request to a cloud provider. Verify edit approvals against actual file changes separately. These synthetic cases cannot establish production reliability.
