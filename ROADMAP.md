@@ -30,7 +30,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **11.1 complete.** [Baseline results](BENCHMARKS.md) cover 11 requests on each provider using the real terminal. Codex adapted more consistently to confusion, brevity and partially correct reasoning. Both retained the technical topic after “why?”. The personality and provider selection are unchanged.
 
-**Resume at 11.2.** Evaluate teaching follow-through across additional synthetic conversations. After a hint, try a second wrong answer, then ask for a complete derivation, then test transfer to a new circuit. Include a topic change and a return to the prior problem. Check actual provider instructions before changing the persona. Compare repeat trials before changing defaults. Preserve Beth’s preferred response lengths and dry humor. Keep routing manual.
+**11.2 complete.** [Teaching follow-through](BENCHMARKS.md) tested two eight-turn lessons on each provider. Both recovered from a detour. Codex preserved hints and correctly graded the new circuit. Qwen revealed answers and challenged correct reasoning. No runtime settings or personality changes.
+
+**Resume at 11.3.** Evaluate conversational naturalness across different topics, especially name repetition, humor, respectful disagreement and how Wayne responds to uncertainty. Compare against Beth’s preferred examples before proposing prompt changes. Preserve the existing teaching behavior and concise defaults. Keep routing manual.
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 

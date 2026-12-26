@@ -126,3 +126,23 @@ One unblinded pass per provider on December 26, 2026. Each provider saw the same
 The last rubric asks for an explanation of 2 V. Codex gave a helpful hint rather than the numeric answer. A follow-up is needed to test whether it gives the full solution when requested. Its first four replies also used emojis despite the style preference. Preserve the current persona and compare more sessions before tuning. The terminal provides a bounded dialogue to the sampling endpoint. This experiment does not prove which persona instructions the endpoint retained.
 
 Routing implication: a short “why?” needed the prior carry discussion. Keep the same conversation provider through follow-ups. Evaluate any automatic suggestions offline using synthetic examples only. No routing or runtime changes were made.
+
+## Step 11.2 · Adaptive teaching and continuity
+
+Run `.venv/bin/python evaluate_conversation.py --suite teaching --run ollama --repeat 2` or replace `ollama` with `codex` to use 16 Codex samples. Each trial starts a new terminal session and temporary database. Each model sees the same eight user messages and its own prior replies. Results are two repetitions of one scripted lesson per provider, reviewed with provider labels visible. This evaluates responses to a simulated learner, not actual learning.
+
+| Behavior across two trials | Codex gpt-6.3-astra | Ollama qwen3:4b-instruct |
+| --- | --- | --- |
+| Ask for transistor voltage as requested | 2/2 | 0/2, asked for current instead |
+| Keep both hints answer-free | 4/4 individual hints | 0/4, revealed 2 V |
+| Change approach on the second misconception | Both used a downhill analogy | Both went back to calculations |
+| Full derivation when requested | Both reached 2 V and checked operating region | Both reached 2 V but hit the output cap |
+| Detour and return | Both invited the idea and then distinguished the two voltages in one sentence | Both did the same |
+| Pose the changed circuit without spoilers | 2/2 | 2/2 |
+| Accept correct reasoning and ask a useful follow-up | 2/2, asked how to check the operating region | 0/2, rejected once and called it misleading once |
+
+Reference calculation for a grounded emitter, assuming forward-active operation and constant gain: 100 × 30 µA = 3 mA. At 5 V with 1 kΩ, the resistor drops 3 V and the transistor has 2 V across it. At 9 V with 2 kΩ, the drop is 6 V and the transistor has 3 V across it. Both collector voltages exceed an assumed 0.7 V base potential, consistent with reverse collector-base bias. The student’s second answer was correct.
+
+An initial Qwen attempt stopped at its fourth answer when the evaluator rejected a cutoff. The evaluator now records truncation and continues. The two complete local trials above are reruns with unchanged runtime settings. The two Codex trials finished without cutoffs under the earlier evaluator. Both suites use the same terminal prompts. Raw runs remain under ignored benchmark_results.
+
+Codex used Beth’s name in 15 of 16 replies, including both quizzes. Offline checks verified the client supplies personality and communication rules at resume and preserves dialogue roles in the sample payload. They cannot establish which instructions the model retained. Evaluate name repetition across unrelated topics before editing the persona. Keep manual provider choice and favor Codex for technical tutoring. Do not infer that a short follow-up is easy.

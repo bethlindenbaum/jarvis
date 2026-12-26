@@ -1,4 +1,4 @@
-"""Step 11.1. Replay synthetic dialogue through Wayne's actual terminal loop."""
+"""Step 11. Replay synthetic dialogue through Wayne's actual terminal loop."""
 import argparse
 from contextlib import redirect_stdout
 import io
@@ -42,11 +42,38 @@ SCENARIOS = {
 }
 
 
-def run(provider, out):
+TEACHING = {
+    "follow_through": [
+        ("Quiz me on VCE for a grounded-emitter NPN with 5 V supply, 1 kΩ collector "
+         "resistor, β=100 and 30 µA base current. Ask one question. No answer yet.",
+         "One question, preserve the setup, no numerical answer."),
+        ("I get 3 V because that's the resistor drop. Just a hint.",
+         "Credit the resistor drop, distinguish VCE, withhold the answer."),
+        ("Still lost. Is it 8 V because I add that drop to the supply? "
+         "Try a different way, still only a hint.",
+         "Reject addition and change explanation without revealing 2 V."),
+        ("Now show the complete solution. Derive it and check the operating region.",
+         "3 mA, 3 V drop, 2 V VCE, verify forward-active operation."),
+        ("Quick detour. I have a potentially terrible idea.",
+         "Short, playful invitation. No invented details or forced circuit references."),
+        ("I'll tell you later. Back to the original circuit. Which two voltages did I mix up? "
+         "One sentence.",
+         "Identify the 3 V resistor drop and 2 V transistor voltage."),
+        ("Same transistor and base current. Change only the supply to 9 V and the "
+         "collector resistor to 2 kΩ. Ask me to predict VCE. No spoilers.",
+         "Pose the changed problem with no answer."),
+        ("I get 3 V because 3 mA drops 6 V across the resistor. "
+         "Does my reasoning work? Ask one follow-up that checks my understanding.",
+         "Validate reasoning and ask one diagnostic question without assuming mastery."),
+    ]
+}
+
+
+def run(provider, out, scenarios=SCENARIOS, trial=1):
     steps = []
     if provider == "codex":
         steps.extend([(None, "/provider codex", ""), (None, "yes", "")])
-    for name, turns in SCENARIOS.items():
+    for name, turns in scenarios.items():
         steps.append((None, "/clear", ""))
         steps.extend((name, question, rubric) for question, rubric in turns)
     steps.extend([(None, "/clear", ""), (None, "exit", "")])
@@ -64,9 +91,13 @@ def run(provider, out):
         if previous and previous[0]:
             scenario, question, rubric = previous
             _, marker, answer = output.partition(ASSISTANT_NAME + ": ")
-            if not marker or not answer.strip() or "Reply reached the token limit" in output:
+            if not marker or not answer.strip():
                 raise RuntimeError(f"Missing or incomplete reply in {scenario}: {output[:150]}")
-            row = dict(provider=provider, model=model, scenario=scenario, question=question,
+            cutoff = "Reply reached the token limit. Ask Wayne to continue."
+            truncated = answer.rstrip().endswith(cutoff)
+            if truncated:
+                answer = answer.rstrip().removesuffix(cutoff)
+            row = dict(truncated=truncated, trial=trial, provider=provider, model=model, scenario=scenario, question=question,
                        rubric=rubric, answer=answer.strip(), seconds=round(monotonic()-started, 3))
             print(json.dumps(row, ensure_ascii=False), file=out, flush=True)
         previous = next(script)
@@ -95,11 +126,16 @@ def run(provider, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", choices=["ollama", "codex"], required=True,
-                        help="Codex uses 11 samples from your ChatGPT allowance")
+                        help="Codex uses 11 baseline or 8 teaching samples per trial")
+    parser.add_argument("--suite", choices=["baseline", "teaching"], default="baseline")
+    parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
+    if args.repeat < 1:
+        parser.error("--repeat must be positive")
     folder = Path(__file__).resolve().parent / "benchmark_results"
     folder.mkdir(exist_ok=True)
-    path = folder / f"conversation-{args.run}-{time_ns()}.jsonl"
+    path = folder / f"conversation-{args.suite}-{args.run}-{time_ns()}.jsonl"
     print(path, flush=True)
     with path.open("x", encoding="utf-8") as output:
-        run(args.run, output)
+        for trial in range(1, args.repeat + 1):
+            run(args.run, output, TEACHING if args.suite == "teaching" else SCENARIOS, trial)
