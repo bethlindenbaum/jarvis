@@ -24,12 +24,20 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 10.16 | Bounded Codex dialogue and added /handoff and /resume across providers and restarts. Verified a synthetic board handoff live, then cleared it. |
 | 10.17 | Added paused chat, explicit retry and reconnect, Ctrl+C cancellation and error categories. Verified interruption and recovery live. Usage limits were simulated. |
 | 10.18 | Completed the full suite and live Codex sharing check. See [integration results](BENCHMARKS.md). |
+| 10.19 | [OpenJarvis and OpenUltron review](STEP_10_19.md). Keep Wayne independent. Test routing suggestions before enabling any automatic switching. |
 
-### Resume after Step 10.18
+### Resume after Step 10.19
 
 Step 10 is complete. Start Step 11.1 by evaluating natural conversation and adaptive teaching before changing prompts. Beth likes the current Codex response lengths and personality. Check a short greeting, subtle humor, respectful disagreement, and a transition from a beginner explanation to a rigorous worked example and a follow-up quiz. Preserve concise defaults and avoid canned replies.
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
+
+### Decisions from the Step 10.19 review
+
+- Step 11.1 keeps provider selection manual. Include short follow-ups that need deep context. Compare routing suggestions offline after establishing conversational quality.
+- Steps 12–13 use one permission check for each exact proposed action. Start project access read-only. Verify changes independently.
+- Steps 14–17 start with native Mac controls, then push-to-talk and interruptible speech. Measure time to first audio.
+- Steps 18–22 separate suggested facts from confirmed ones, preview screen sharing, and require deliberate gesture activation.
 
 ### Benchmark cases
 

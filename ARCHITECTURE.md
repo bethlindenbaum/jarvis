@@ -1,6 +1,6 @@
 # Wayne architecture
 
-## Current system · Step 10.18
+## Current system · Step 10.19
 
 ```text
 Terminal → main.py → /provider codex → codex_chat.py → thread/sample
@@ -17,6 +17,10 @@ Terminal → main.py → /provider codex → codex_chat.py → thread/sample
 - **Memory.** Direct favorite questions can be answered locally. For less direct requests, a local model can select one candidate ID. Python validates it and supplies the stored value. The selector sees preference labels and may see the project title.
 - **Writes.** Explicit statements may create facts. Clear corrections can update them. Other conflicting values require confirmation. The app reports database results. Natural-language safeguards remain fallible.
 - **Continuity.** Normal exit can replace the latest recap. A simple resume request displays that recap directly. Combined requests use it as approximate background. A separate opt-in handoff in SQLite can be loaded in either provider. There is no full persistent transcript or per-project history.
+
+## Step 10.19 · Dependency decision
+
+[Source review and decision record](STEP_10_19.md). Keep Wayne’s runtime independent of OpenJarvis and OpenUltron. Keep policy decisions in Python, retain manual provider selection, and evaluate routing suggestions offline. Reconsider an isolated component only against a specific measured need.
 
 ## Step 10.11 · Architecture decision
 
