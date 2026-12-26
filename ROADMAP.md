@@ -1,0 +1,42 @@
+# Wayne development roadmap
+
+Build a conversational engineering partner that can teach at the requested depth, assist with real projects and interact with the workspace. Keep development incremental and understandable. Prefer existing subscriptions and local tools. Discuss new expenses, software installation and external data sharing first.
+
+## Completed through Step 9
+
+Local chat, configurable personality, provider interface, rolling context, persistent preferences and project facts, corrections, selective retrieval and one saved conversation recap. The Step 9 checkpoint passed 40 tests including live Ollama checks. Known limitations include occasional attribution errors, imperfect summaries and unreliable technical reasoning.
+
+## Step 10 · Intelligence and integration decisions
+
+| Step | Work and decision |
+| --- | --- |
+| 10.1 | Hardware baseline collected. Compare the installed 4B and 8B models one at a time under a normal workload before considering larger downloads. |
+| 10.2 | Verified ChatGPT sign-in and account access through Codex. Check usage at evaluation time. Keep account information outside Git. Subscription access and API billing are separate. |
+| 10.3 | Evaluate Dot availability, voice, continuity, approvals and delegation with sample data. Verify whether a supported programmatic interface exists. |
+| 10.4 | Evaluate Codex SDK and App Server for project isolation, read-only investigation, streaming, cancellation and edit approval. |
+| 10.5 | Study Pace, Codex Voice and gesture-controlled CAD implementations. Review licenses, dependencies and evidence before reuse. |
+| 10.6–10.8 | Create a shared benchmark and compare installed models, then research alternatives. |
+| 10.9–10.11 | Prototype subscription-authenticated Codex in an isolated sample project. Compare quality, speed, resource use, privacy and incremental cost. Choose an architecture. |
+| 10.12–10.14 | Implement approved providers and manual switching behind the existing model interface. |
+| 10.15–10.18 | Verify permission enforcement, identity, memory and failure recovery. Simplify workarounds only with regression coverage. |
+
+### Benchmark cases
+
+- Reuse the processor handoff in `test_memory_integration.py`. Distinguish an ALU decision from a planned carry test.
+- Check 8-bit addition against computed results. For 127 + 1 expect 128, carry 0, signed overflow 1. For 255 + 1 expect 0, carry 1, signed overflow 0.
+- Compare a short greeting, an uncertain preference, ownership recall and a detailed transistor explanation. Track invented experiences and false action reports.
+- Investigate a failing sample program, deny an edit, verify no change, then approve a scoped fix and rerun tests.
+- Record time to first response, total latency, memory pressure, accuracy, and cost. Keep tasks and permissions comparable.
+
+## Later milestones · proposed order
+
+| Steps | Goal |
+| --- | --- |
+| 11–13 | Natural conversation and teaching, shared actions and permissions, Codex integration |
+| 14–17 | macOS window management, speech, live research and interruptible conversation |
+| 18–21 | Project-specific memory, background work, screen awareness and dashboard |
+| 22–26 | Gesture input, interactive diagrams, CAD, hardware control and proactive assistance |
+
+### Projects to examine
+
+[Pace](https://github.com/HeyPace/pace) for screen context and coding sessions, [Codex Voice](https://github.com/merlinrabens/codex-voice) for voice and approvals, [JARVIS](https://github.com/dylanleitenberg-tech/JARVIS) for gestures and CAD, and [Home Assistant](https://www.home-assistant.io/voice_control/) for device control. These are references, not installed dependencies.
