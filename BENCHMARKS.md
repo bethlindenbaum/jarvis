@@ -181,3 +181,17 @@ Recheck the adopted wording with `.venv/bin/python evaluate_conversation.py --su
 Both experiments appended a sentence pair to the sampling header before the JSON dialogue. A used “Use the user's name sparingly. Greet without introducing yourself, notice repetition, and skip emojis.” It prompted repeated greetings even during instruction. B is `CODEX_STYLE` in personality.py. It noticed the third hello, questioned testing with boiling liquid, accepted closure and used no scripted answers. The robot reply challenged the risk but could have recommended an empty mug more explicitly. The lesson kept both hints answer-free, derived 2 V, compared current with the saturation limit and accepted the revised 3 V answer. The original baseline included a more explicit junction-bias check. One pass per variant is preliminary evidence. Neither wording was added to the Ollama system prompt.
 
 The separate four-turn local replay did not reproduce the earlier Moon substitution. A controlled mixed response with a correct answer followed by a false claim of saving memory triggered the whole-answer fallback. That demonstrates a possible mechanism, not the cause of the original run. The regression test verifies that false claims stay out of displayed text and subsequent prompts. The safeguard itself is unchanged.
+
+## Step 11.5 · Conversation continuity and provider suggestions
+
+Replayed 51 paired turns in 11 conversations from Steps 11.1–11.3 offline. Each policy selects whole recorded conversations, preserving each provider's own history. Use `.venv/bin/python evaluate_routing.py SUITE OLLAMA_JSONL CODEX_JSONL` with baseline (one trial), teaching (two complete trials), or naturalness (two trials). The original baseline omitted trial IDs. The ignored recordings predate 11.4, so this does not measure the revised voice.
+
+| Simulated policy | Codex replies | Sum of recorded reply times |
+| --- | ---: | ---: |
+| Manual with advance knowledge of the task, local small talk | 43 | 191.9 s |
+| Codex for all chat | 51 | 214.7 s |
+| Technical keywords at opening, otherwise local, stay for follow-ups | 23 | 198.0 s |
+
+These are historical sums excluding setup, with different answer lengths. Reply counts are a usage proxy. Manual selection is an informed reference, not observed user behavior. No new provider calls. Both providers were marked permitted and available for synthetic chats. Separate tests supply explicit labels for private requests, commands, memories and actions. This does not establish that Wayne can recognize those intents automatically.
+
+The predictor kept “why?” and the corrected addition with the original adder question. Both recorded Codex teaching trials recovered after the detour and accepted the correct answer. But the predictor selected Ollama for the CPU dialogue beginning with “hi” and both robot dialogues beginning with a vague idea. The local replies missed the hot-tea risk and once invented a preference. That quality loss rules out enabling the predictor. Switching mid-chat would also clear context under current rules. Keep manual choice and evaluate explicit handoffs separately.

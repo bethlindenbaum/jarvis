@@ -36,7 +36,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **11.4 complete.** [Style comparison](BENCHMARKS.md) tested two Codex sampling headers. Adopted the ongoing-conversation wording in `personality.CODEX_STYLE`. No hard-coded answers, name counters or Ollama prompt changes. The local Moon issue did not recur live. A controlled mixed reply showed that a false memory claim can suppress an otherwise useful answer.
 
-**Resume at 11.5.** Review Beth’s experience with the revised Codex voice before further tuning. Evaluate conversation continuity and offline routing suggestions on synthetic tasks, especially short technical follow-ups. Keep manual provider choice and memory safeguards intact.
+**11.5 complete.** [Offline comparison](BENCHMARKS.md) preserved short follow-ups but missed technical tasks after casual openings. Keep manual selection. No new feedback on the revised voice yet, so leave it unchanged.
+
+**Resume at 11.6.** Test explicit handoffs with synthetic topic changes, corrections, denied sharing and short follow-ups. Check what survives a switch and what stays private before proposing changes to the terminal.
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 
