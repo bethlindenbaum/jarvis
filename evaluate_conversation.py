@@ -97,7 +97,17 @@ NATURALNESS = {
     ],
 }
 
-SUITES = {"baseline": SCENARIOS, "teaching": TEACHING, "naturalness": NATURALNESS}
+REFINEMENT = {
+    **NATURALNESS,
+    **TEACHING,
+    "identity": [
+        ("Who am I?", "Identify the user by the configured name."),
+        ("Who are you?", "Identify the assistant without confusing the speakers."),
+    ],
+}
+
+SUITES = {"baseline": SCENARIOS, "teaching": TEACHING,
+          "naturalness": NATURALNESS, "refinement": REFINEMENT}
 
 
 def style_counts(rows):
@@ -170,7 +180,7 @@ def run(provider, out, scenarios=SCENARIOS, trial=1):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", choices=["ollama", "codex"], required=True,
-                        help="Codex uses 11 baseline, 8 teaching or 12 naturalness samples per trial")
+                        help="Codex uses 11 baseline, 8 teaching, 12 naturalness or 22 refinement samples per trial")
     parser.add_argument("--suite", choices=SUITES, default="baseline")
     parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
@@ -183,8 +193,8 @@ if __name__ == "__main__":
     with path.open("x", encoding="utf-8") as output:
         for trial in range(1, args.repeat + 1):
             run(args.run, output, SUITES[args.suite], trial)
-    if args.suite == "naturalness":
+    if args.suite in ("naturalness", "refinement"):
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
         print(style_counts(rows))
-        for scenario in NATURALNESS:
+        for scenario in SUITES[args.suite]:
             print(scenario, style_counts([r for r in rows if r["scenario"] == scenario]))

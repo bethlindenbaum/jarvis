@@ -167,3 +167,17 @@ Counts describe two runs of the same script. A question mark can indicate useful
 - Codex moved from a joke about punctuation to acknowledgment without advice, accepted closure with three words, and answered the Moon question directly in both trials. Qwen continued the comma theme after closure. In one trial the Moon question produced the app’s memory-status fallback. Raw pre-filter output was not captured, so the cause of that particular model response remains unverified.
 
 Prioritize testing a minimal name-use change against this baseline. Preserve the situation-specific humor and teaching results. Separately reproduce the local memory-status substitution with synthetic inputs and compare raw and displayed replies. Avoid hard-coded greetings, automatic switching or relaxing memory safeguards on this evidence alone.
+
+## Step 11.4 · Conversational style comparison
+
+Recheck the adopted wording with `.venv/bin/python evaluate_conversation.py --suite refinement --run codex` (22 samples). The suite combines the 12 naturalness turns, eight teaching turns and two identity checks. The first 20 are comparable with Steps 11.2–11.3. Identity questions are separate because mentioning a name is expected.
+
+| Prompt condition | Replies containing Beth, naturalness | Teaching | Identity check |
+| --- | ---: | ---: | --- |
+| Previous baseline, two passes | 20/24 | 15/16 | Separate earlier check |
+| A, one pass | 3/12 | 2/8 | Greeted Beth instead of answering directly |
+| B, one pass, adopted | 1/12 | 0/8 | Correct user and assistant |
+
+Both experiments appended a sentence pair to the sampling header before the JSON dialogue. A used “Use the user's name sparingly. Greet without introducing yourself, notice repetition, and skip emojis.” It prompted repeated greetings even during instruction. B is `CODEX_STYLE` in personality.py. It noticed the third hello, questioned testing with boiling liquid, accepted closure and used no scripted answers. The robot reply challenged the risk but could have recommended an empty mug more explicitly. The lesson kept both hints answer-free, derived 2 V, compared current with the saturation limit and accepted the revised 3 V answer. The original baseline included a more explicit junction-bias check. One pass per variant is preliminary evidence. Neither wording was added to the Ollama system prompt.
+
+The separate four-turn local replay did not reproduce the earlier Moon substitution. A controlled mixed response with a correct answer followed by a false claim of saving memory triggered the whole-answer fallback. That demonstrates a possible mechanism, not the cause of the original run. The regression test verifies that false claims stay out of displayed text and subsequent prompts. The safeguard itself is unchanged.

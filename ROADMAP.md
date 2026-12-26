@@ -34,7 +34,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **11.3 complete.** [Naturalness results](BENCHMARKS.md) cover 48 live replies. Codex handled humor, pushback and closure well but used Beth in 20 of 24 responses. Qwen invented a preference and one topic change triggered a memory-status response. No personality or runtime changes.
 
-**Resume at 11.4.** Compare one minimal name-use instruction against the existing Codex baseline in an isolated experiment. Verify that it reaches the sampling path. Retest greetings, technical teaching, disagreement and closure before adopting changes. Separately investigate the Qwen memory-status substitution with synthetic inputs. Preserve memory safeguards, manual provider selection and response lengths.
+**11.4 complete.** [Style comparison](BENCHMARKS.md) tested two Codex sampling headers. Adopted the ongoing-conversation wording in `personality.CODEX_STYLE`. No hard-coded answers, name counters or Ollama prompt changes. The local Moon issue did not recur live. A controlled mixed reply showed that a false memory claim can suppress an otherwise useful answer.
+
+**Resume at 11.5.** Review Beth’s experience with the revised Codex voice before further tuning. Evaluate conversation continuity and offline routing suggestions on synthetic tasks, especially short technical follow-ups. Keep manual provider choice and memory safeguards intact.
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 

@@ -58,7 +58,7 @@ class ConversationEvalTests(unittest.TestCase):
     def test_codex_teaching_instructions_and_roles(self):
         from test_provider_switch import source
         from evaluate_conversation import TEACHING
-        from personality import PERSONALITY, COMMUNICATION
+        from personality import PERSONALITY, COMMUNICATION, CODEX_STYLE
         from unittest.mock import AsyncMock
         import codex_chat
         prompts = []
@@ -74,7 +74,10 @@ class ConversationEvalTests(unittest.TestCase):
             if method == "thread/read":
                 return dict(thread=source())
             self.assertEqual(method, "thread/sample")
-            prompts.append(json.loads(args["prompt"].split("\n", 1)[1]))
+            header, dialogue = args["prompt"].split("\n", 1)
+            self.assertEqual(header.count(CODEX_STYLE), 1)
+            self.assertNotIn(CODEX_STYLE, dialogue)
+            prompts.append(json.loads(dialogue))
             return dict(text="Teacher reply", sourceTurnId="seed")
 
         out = io.StringIO()
@@ -114,3 +117,22 @@ class ConversationEvalTests(unittest.TestCase):
                                    dict(answer="Bethany replied.", truncated=True)])
         self.assertEqual(counts, dict(replies=2, name_mentions=1, questions=1,
                                       median_words=2, cutoffs=1))
+
+    def test_refinement_identity_is_a_fresh_conversation(self):
+        from evaluate_conversation import REFINEMENT
+        out = io.StringIO()
+        with patch("brain.generate", return_value=Reply("Example", (10, 2), False)) as generate:
+            run("ollama", out, REFINEMENT)
+        self.assertEqual(generate.call_count, 22)
+        self.assertEqual([len(call.args[0]) for call in generate.call_args_list],
+                         [2, 4, 6, 8] * 3 + list(range(2, 17, 2)) + [2, 4])
+        self.assertEqual(generate.call_args.args[0][1]["content"], "Who am I?")
+
+    def test_false_status_after_fact_is_not_replayed(self):
+        out = io.StringIO()
+        raw = "The Moon is a natural satellite.\n\nI saved that to your memory."
+        with patch("brain.generate", side_effect=[
+                Reply(raw, (40, 12), False), Reply("Example", (60, 1), False)]) as generate:
+            run("ollama", out, {"status": [("Is the moon a planet?", ""), ("Why?", "")]})
+        self.assertNotIn("I saved that", out.getvalue())
+        self.assertNotIn("I saved that", str(generate.call_args))

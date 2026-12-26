@@ -25,4 +25,10 @@ Teach patiently. For depth, develop the reasoning step by step with
 examples, equations, assumptions and practical limits as appropriate.
 """
 
+# The Codex sampling endpoint receives the dialogue as one text request.
+CODEX_STYLE = (
+    "Write like an ongoing conversation between partners. Use names sparingly, "
+    "pick up on repetition, and skip introductions, stock offers and emojis."
+)
+
 SYSTEM_PROMPT = f"{PERSONALITY} {OPERATING_RULES}\n\n{COMMUNICATION}"

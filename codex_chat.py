@@ -12,7 +12,7 @@ from brain import ModelError, Reply
 from codex_adapter import open_server
 from local_recall import approved_request, confirm, handle_local
 from memory import show_context, show_history, show_tokens
-from personality import ASSISTANT_NAME, USER_NAME, PERSONALITY, COMMUNICATION
+from personality import ASSISTANT_NAME, USER_NAME, PERSONALITY, COMMUNICATION, CODEX_STYLE
 
 STARTER = Path(__file__).resolve().parent / "data" / "codex-starter-id"
 CHECK = "Wayne text-only readiness check. Reply only READY."
@@ -61,7 +61,7 @@ async def sample(server, tid, turn, dialogue):
         raise ModelError("Starter changed.")
     # Never submit user text as a tool-capable turn or inject it into saved history.
     prompt = (f"Configured names: user = {USER_NAME}, assistant = {ASSISTANT_NAME}. "
-              "Reply as the assistant to the last user message in this dialogue.\n"
+              f"Reply as the assistant to the last user message in this dialogue. {CODEX_STYLE}\n"
               + json.dumps(dialogue, ensure_ascii=False))
     result = await server.call("thread/sample", threadId=tid, expectedTurnId=turn,
                                disableMcp=True, prompt=prompt)
