@@ -2,6 +2,8 @@
 
 PROVIDER = "ollama"
 MODEL = "qwen3:4b-instruct"
+# Independent of chat settings. Use the exact tag shown by ollama list.
+MEMORY_MODEL = "qwen3:4b-instruct"
 COMPARISON_MODELS = ("qwen3:4b-instruct", "qwen3:8b")
 
 CONTEXT_SIZE = 4096

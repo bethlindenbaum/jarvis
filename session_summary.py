@@ -49,7 +49,7 @@ def save_session(rolling, turns):
     for text in reversed(recent):
         data["user_messages"].insert(0, text)
         payload = json.dumps(data, ensure_ascii=False)
-        if brain.input_bound(PROMPT) + brain.input_bound(payload) > INPUT_BUDGET:
+        if brain.input_bound(PROMPT, purpose="memory") + brain.input_bound(payload, purpose="memory") > INPUT_BUDGET:
             data["user_messages"].pop(0)
             break
     if not data["user_messages"] and not rolling:
@@ -59,7 +59,7 @@ def save_session(rolling, turns):
         result = brain.generate([
             {"role": "system", "content": PROMPT},
             {"role": "user", "content": json.dumps(data, ensure_ascii=False)},
-        ], structured=True, max_tokens=256)
+        ], purpose="memory", structured=True, max_tokens=256)
         parsed = json.loads(result.text)
         if (result.truncated or not isinstance(parsed, dict)
                 or not isinstance(parsed.get("summary"), str) or len(parsed["summary"]) > 600):

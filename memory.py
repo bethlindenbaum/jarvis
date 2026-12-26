@@ -43,9 +43,12 @@ def merge_notes(previous, changes):
 def update_summary(previous, turns, costs):
     """Merge complete exchanges in bounded batches, oldest first."""
     start = 0
+    # Chat token counts may come from a different tokenizer.
+    costs = [input_bound("user: " + turns[2 * i]["content"] + "\n", purpose="memory")
+             for i in range(len(costs))]
     while start < len(costs):
-        overhead = (SUMMARY_LIMIT + input_bound(SUMMARY_PROMPT)
-                    + input_bound(previous) + 96)
+        overhead = (SUMMARY_LIMIT + input_bound(SUMMARY_PROMPT, purpose="memory")
+                    + input_bound(previous, purpose="memory") + 96)
         # A long exchange may fit the chat but need extra room for the
         # summarizer's own instructions. Never split a question from its reply.
         batch_context = max(CONTEXT_SIZE, overhead + costs[start])
@@ -64,7 +67,7 @@ def update_summary(previous, turns, costs):
                 {"role": "user", "content":
                     f"Previous notes:\n{previous}\nNew transcript:\n{transcript}"},
             ],
-            structured=True, context_size=batch_context, max_tokens=SUMMARY_LIMIT,
+            purpose="memory", structured=True, context_size=batch_context, max_tokens=SUMMARY_LIMIT,
         )
         changes = result.text.strip()
         if not changes or result.truncated:

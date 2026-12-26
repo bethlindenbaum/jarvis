@@ -1,6 +1,6 @@
 # Wayne architecture
 
-## Current system · Step 9
+## Current system · Step 10.12
 
 ```text
 Terminal → main.py → local commands or conversation
@@ -33,7 +33,7 @@ Wayne session controller → local commands, facts and recap
 
 ### Separate chat from memory processing
 
-Changing the global provider today would also redirect internal calls from memory selection and recap generation. Those calls can contain personal information. Choose a provider per purpose in `brain.py`.
+Step 10.12 separates memory inference from chat in `brain.py`. Memory requests use a dedicated local Ollama client and `MEMORY_MODEL`. The client checks installed model metadata and refuses remote aliases. The chat context can still contain retrieved facts and notes. Filtering that context is required before enabling external chat.
 
 | Purpose | Execution | Data boundary |
 | --- | --- | --- |

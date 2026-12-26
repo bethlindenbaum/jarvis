@@ -17,7 +17,7 @@ python database.py
 python main.py
 ```
 
-For an existing installation, run `.venv/bin/python main.py`. Edit `config.py` to select an installed model. Restart Wayne after changing settings.
+For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `MODEL` selects the chat model. `MEMORY_MODEL` independently selects the exact installed Ollama tag for local memory processing. Wayne checks this tag on 127.0.0.1:11434 before each memory request. Restart Wayne after changing settings.
 
 | Command | What it shows or changes |
 | --- | --- |

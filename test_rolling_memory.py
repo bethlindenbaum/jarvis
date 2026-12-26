@@ -6,7 +6,7 @@ import io
 import json
 import runpy
 import unittest
-from contextlib import redirect_stdout
+from contextlib import closing, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -60,7 +60,7 @@ class RollingMemoryTests(unittest.TestCase):
             "/clear", "/history", "/context", "/tokens", "exit",
         ]
         replies, summaries, contexts = [], [], []
-        chat = ollama.chat
+        chat = ollama.Client.chat
         merge = memory.merge_notes
         requests = []
 
@@ -69,8 +69,8 @@ class RollingMemoryTests(unittest.TestCase):
             summaries.append((requests[-1], notes))
             return notes
 
-        def record(**kwargs):
-            result = chat(**kwargs)
+        def record(client, **kwargs):
+            result = chat(client, **kwargs)
             messages = kwargs["messages"]
             text = result["message"]["content"]
             if messages[0]["content"] == memory.SUMMARY_PROMPT:
@@ -83,7 +83,8 @@ class RollingMemoryTests(unittest.TestCase):
         output = io.StringIO()
         with patch("builtins.input", side_effect=inputs), redirect_stdout(output), \
                 patch.object(memory, "merge_notes", side_effect=record_merge), \
-                patch.object(ollama, "chat", side_effect=record):
+                patch.object(ollama.Client, "chat", record), \
+                closing(ollama.Client()) as client, patch.object(ollama, "chat", client.chat):
             state = runpy.run_path(str(Path(__file__).with_name("main.py")))
 
         self.assertEqual(len(replies), 9, output.getvalue())

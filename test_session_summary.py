@@ -23,6 +23,11 @@ class SessionSummaryTests(unittest.TestCase):
         self.model = self.enterContext(patch("brain.generate"))
         self.output = self.enterContext(redirect_stdout(io.StringIO()))
 
+    def test_recap_requests_local_processing(self):
+        self.model.return_value = reply('{"summary":"Working on Kite."}')
+        recap.save_session("", [{"role": "user", "content": "My project is Kite."}])
+        self.assertEqual(self.model.call_args.kwargs["purpose"], "memory")
+
     def chat(self, *lines):
         with patch("builtins.input", side_effect=[*lines, "exit"]):
             return runpy.run_path(str(Path(__file__).with_name("main.py")))

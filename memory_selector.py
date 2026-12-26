@@ -2,14 +2,12 @@
 import json
 
 import brain
-import config
 from personality import USER_NAME, ASSISTANT_NAME
 
 
 def select_memory(text, choices):
     """Return one validated ID or abstain. Never use model-generated fact values."""
-    if (not choices or config.PROVIDER != "ollama" or "cloud" in config.MODEL.lower()
-            or len(text.encode()) > 800):
+    if not choices or len(text.encode()) > 800:
         return None
     catalog = {}
     for row_id, label in choices.items():
@@ -31,7 +29,7 @@ def select_memory(text, choices):
             {"role": "system", "content": prompt},
             {"role": "user", "content": json.dumps(
                 {"facts": catalog, "question": text}, ensure_ascii=False)},
-        ], structured=True, max_tokens=24)
+        ], purpose="memory", structured=True, max_tokens=24)
         if reply.truncated:
             return None
         result = json.loads(reply.text)

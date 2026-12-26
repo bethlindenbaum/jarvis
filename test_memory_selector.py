@@ -37,6 +37,7 @@ class SelectorTests(unittest.TestCase):
     def test_selected_value_comes_from_storage(self, generate):
         generate.return_value = brain.Reply('{"id":1}', (100, 4), False)
         _, notes = retrieve("Which animal do I like best?", None, {})
+        self.assertEqual(generate.call_args.kwargs["purpose"], "memory")
         self.assertIn("a turtle", notes)
         self.assertNotIn("1739", notes)
         self.assertNotIn("Building Wayne", notes)

@@ -75,7 +75,9 @@ class PreferenceTests(unittest.TestCase):
     def test_no_assistant_claims_in_summary_input(self):
         turns = [{"role": "user", "content": "hello"},
                  {"role": "assistant", "content": "Your favorite color is deep blue."}]
-        with patch("ollama.chat", return_value={"message": {"content": "{}"}}) as call:
+        with patch("brain.OllamaProvider._local_client") as local:
+            call = local.return_value.chat
+            call.return_value = {"message": {"content": "{}"}}
             self.assertEqual(memory.update_summary("", turns, [40]), "")
         self.assertNotIn("deep blue", call.call_args.kwargs["messages"][1]["content"])
 
