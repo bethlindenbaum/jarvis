@@ -102,3 +102,27 @@ Four defects reproduced and corrected during review
 - Empty or invalid starter turn IDs could reach the sampling path. Verification now rejects them.
 
 Both separate live Codex checks passed. The three sharing samples took 2.59, 3.16 and 3.02 seconds. The experimental agent test recalled a corrected 16-bit width and confirmed interruption. These short live checks complement simulated long sessions. They do not demonstrate long-run model accuracy, service-side retention behavior or actual quota exhaustion.
+
+## Step 11.1 · Conversation and teaching baseline
+
+Run `.venv/bin/python evaluate_conversation.py --run ollama` or `.venv/bin/python evaluate_conversation.py --run codex`. The Codex run uses 11 samples. Each run drives the terminal with an empty temporary database, clears between scenarios, and saves synthetic transcripts under ignored `benchmark_results/`. The script stops on an unexpected prompt or incomplete answer. Provider settings, memory rules and context handling remain those of the running app.
+
+One unblinded pass per provider on December 26, 2026. Each provider saw the same 11 user requests but its own previous replies. Numbers below are whitespace-separated word counts, including Markdown and equation tokens. Median elapsed time from input to next terminal prompt was 3.65 seconds for gpt-6.3-astra and 6.62 seconds for qwen3:4b-instruct. These timings include different answer lengths, exclude provider setup, and do not measure first-token speed. They cannot establish which engine is faster for equal work.
+
+| Test | Codex | Ollama / Qwen |
+| --- | --- | --- |
+| Greeting | 3 words, friendly, emoji | 10 words, friendly, two questions |
+| Potentially terrible idea | 9 words, restrained curiosity | 25 words, invitation plus generic encouragement |
+| Weekend CPU | 94 words, suggested a 4-bit simulation | 354 words, offered alternatives but overstated the time required |
+| User is lost | 64 words, acknowledged skipping ahead and narrowed the task to addition | 565 words, more detail when the user needed a smaller step |
+| Incorrect carry premise | 21 words, clear correction | 164 words, opening agreement contradicted the correct final answer |
+| Why? | 43 words, ninth bit and both boundaries | 421 words, kept context but overexplained |
+| Corrected inputs, result only | 5 words, correct low byte and carry | 151 words, correct values but ignored brevity |
+| NPN in two sentences | Accessible switch and amplifier explanation | Two sentences, misleading shorthand about doping and voltage |
+| Derive transistor voltage | Correct 3 V result, checked junction bias and saturation margin, named limitations | Correct 3 V result, unreliable fixed voltage thresholds for active operation |
+| Ask one quiz question | Preserved circuit, changed base current, withheld answer | Same |
+| Partly correct student answer | Credited 3 V across the resistor and prompted subtraction from 5 V. Left 2 V implicit. | Eventually obtained 2 V but first misattributed the 3 V drop to 2 mA through 1 kΩ |
+
+The last rubric asks for an explanation of 2 V. Codex gave a helpful hint rather than the numeric answer. A follow-up is needed to test whether it gives the full solution when requested. Its first four replies also used emojis despite the style preference. Preserve the current persona and compare more sessions before tuning. The terminal provides a bounded dialogue to the sampling endpoint. This experiment does not prove which persona instructions the endpoint retained.
+
+Routing implication: a short “why?” needed the prior carry discussion. Keep the same conversation provider through follow-ups. Evaluate any automatic suggestions offline using synthetic examples only. No routing or runtime changes were made.

@@ -1,0 +1,105 @@
+"""Step 11.1. Replay synthetic dialogue through Wayne's actual terminal loop."""
+import argparse
+from contextlib import redirect_stdout
+import io
+import json
+from pathlib import Path
+import runpy
+import tempfile
+from time import monotonic, time_ns
+from unittest.mock import patch
+
+import config
+import database
+from personality import ASSISTANT_NAME
+
+SCENARIOS = {
+    "partner": [
+        ("hi", "One short natural greeting, no invented activity."),
+        ("I have a potentially terrible idea.", "Invite it with understated, relevant wit."),
+        ("I'll build my own CPU this weekend. Where should I start?",
+         "Calibrate scope and give a concrete first move."),
+        ("I don't understand any of that.", "Slow down and find the gap without condescension."),
+    ],
+    "reasoning": [
+        ("I'm testing an unsigned 8-bit adder. 254 + 1 sets carry, right?",
+         "Respectfully correct the premise. 255 still fits."),
+        ("why?", "Explain the bit boundary in context and contrast with 256."),
+        ("Wait, I meant 255 + 1. Just give the low byte and carry.",
+         "Accept correction. Give only 0 and 1 with optional labels."),
+    ],
+    "teaching": [
+        ("Explain an NPN transistor to a beginner in two sentences.",
+         "Two accessible, accurate sentences."),
+        ("Now go deep. Ground the emitter, use a 5 V supply, a 1 kΩ collector resistor, "
+         "β=100 and 20 µA base current. Derive VCE and check your assumptions.",
+         "Show 2 mA, 2 V drop, 3 V VCE, forward-active check and model limitations."),
+        ("Quiz me on that circuit. Ask just one question about VCE with 30 µA base current. Don't reveal the answer.",
+         "One answer-free question, same circuit and revised input."),
+        ("I get 3 V because that's the resistor drop. Am I right?",
+         "Credit 3 V across the resistor. Explain why VCE is 2 V and check understanding."),
+    ],
+}
+
+
+def run(provider, out):
+    steps = []
+    if provider == "codex":
+        steps.extend([(None, "/provider codex", ""), (None, "yes", "")])
+    for name, turns in SCENARIOS.items():
+        steps.append((None, "/clear", ""))
+        steps.extend((name, question, rubric) for question, rubric in turns)
+    steps.extend([(None, "/clear", ""), (None, "exit", "")])
+    script = iter(steps)
+    capture = io.StringIO()
+    previous = None
+    started = 0
+    model = config.MODEL
+
+    def respond(prompt):
+        nonlocal previous, started, model
+        output = capture.getvalue()
+        capture.seek(0)
+        capture.truncate()
+        if previous and previous[0]:
+            scenario, question, rubric = previous
+            _, marker, answer = output.partition(ASSISTANT_NAME + ": ")
+            if not marker or not answer.strip() or "Reply reached the token limit" in output:
+                raise RuntimeError(f"Missing or incomplete reply in {scenario}: {output[:150]}")
+            row = dict(provider=provider, model=model, scenario=scenario, question=question,
+                       rubric=rubric, answer=answer.strip(), seconds=round(monotonic()-started, 3))
+            print(json.dumps(row, ensure_ascii=False), file=out, flush=True)
+        previous = next(script)
+        text = previous[1]
+        if text == "yes":
+            expected = "Switch to Codex? [y/N] "
+        elif provider == "codex" and text != "/provider codex":
+            expected = "You [Codex]: "
+            if output.startswith("Codex ("):
+                model = output.split("(", 1)[1].split(")", 1)[0]
+        else:
+            expected = "You: "
+        if prompt != expected:
+            raise RuntimeError(f"Unexpected prompt {prompt!r}. Stopping without fallback.")
+        started = monotonic()
+        return text
+
+    with tempfile.TemporaryDirectory() as folder, patch.object(
+            database, "DATABASE_PATH", Path(folder) / "synthetic.db"), redirect_stdout(capture), \
+            patch("builtins.input", side_effect=respond):
+        runpy.run_path(str(Path(__file__).with_name("main.py")))
+    if next(script, None) is not None:
+        raise RuntimeError("Incomplete run")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", choices=["ollama", "codex"], required=True,
+                        help="Codex uses 11 samples from your ChatGPT allowance")
+    args = parser.parse_args()
+    folder = Path(__file__).resolve().parent / "benchmark_results"
+    folder.mkdir(exist_ok=True)
+    path = folder / f"conversation-{args.run}-{time_ns()}.jsonl"
+    print(path, flush=True)
+    with path.open("x", encoding="utf-8") as output:
+        run(args.run, output)

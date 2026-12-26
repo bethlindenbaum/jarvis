@@ -26,9 +26,11 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 10.18 | Completed the full suite and live Codex sharing check. See [integration results](BENCHMARKS.md). |
 | 10.19 | [OpenJarvis and OpenUltron review](STEP_10_19.md). Keep Wayne independent. Test routing suggestions before enabling any automatic switching. |
 
-### Resume after Step 10.19
+## Step 11 · Natural conversation and adaptive teaching
 
-Step 10 is complete. Start Step 11.1 by evaluating natural conversation and adaptive teaching before changing prompts. Beth likes the current Codex response lengths and personality. Check a short greeting, subtle humor, respectful disagreement, and a transition from a beginner explanation to a rigorous worked example and a follow-up quiz. Preserve concise defaults and avoid canned replies.
+**11.1 complete.** [Baseline results](BENCHMARKS.md) cover 11 requests on each provider using the real terminal. Codex adapted more consistently to confusion, brevity and partially correct reasoning. Both retained the technical topic after “why?”. The personality and provider selection are unchanged.
+
+**Resume at 11.2.** Evaluate teaching follow-through across additional synthetic conversations. After a hint, try a second wrong answer, then ask for a complete derivation, then test transfer to a new circuit. Include a topic change and a return to the prior problem. Check actual provider instructions before changing the persona. Compare repeat trials before changing defaults. Preserve Beth’s preferred response lengths and dry humor. Keep routing manual.
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 
