@@ -1,5 +1,7 @@
 """Opt-in text chat. Only the fixed starter can ever be resumed."""
 import asyncio
+from contextlib import AsyncExitStack
+import signal
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -68,6 +70,58 @@ async def sample(server, tid, turn, dialogue):
     return Reply(text.strip(), (result.get("inputTokens"), result.get("outputTokens")), False)
 
 
+class Connection:
+    """Keep dialogue outside the transport so a broken server can be discarded."""
+    def __init__(self, tid):
+        self.tid = tid
+        self.stack = AsyncExitStack()
+        self.server = None
+
+    async def close(self):
+        self.server = None
+        await self.stack.aclose()
+
+    async def connect(self):
+        cwd = self.stack.enter_context(TemporaryDirectory())
+        server = await self.stack.enter_async_context(open_server(cwd, experimental=True))
+        async with asyncio.timeout(30):
+            self.turn, self.model = await prepare(server, self.tid, cwd)
+        self.server = server
+
+    async def ask(self, request):
+        async with asyncio.timeout(120):
+            return await sample(self.server, self.tid, self.turn, request)
+
+
+FAILURES = (ModelError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError)
+
+
+def report_failure(error):
+    if isinstance(error, ModelError):
+        print(f"Codex unavailable. {error}")
+    elif isinstance(error, TimeoutError):
+        print("Codex timed out.")
+    elif isinstance(error, OSError):
+        print("Connection to the Codex app server failed.")
+    else:
+        print("Unexpected Codex response. Could not verify isolation.")
+
+
+async def interruptible(connection, request):
+    # During inference Ctrl+C cancels only the pending request, not asyncio.run.
+    task = asyncio.create_task(connection.ask(request))
+    loop = asyncio.get_running_loop()
+    previous = signal.signal(signal.SIGINT, lambda *_: loop.call_soon_threadsafe(task.cancel))
+    try:
+        return await task
+    except asyncio.CancelledError:
+        if asyncio.current_task().cancelling():
+            raise
+        raise ModelError("Request interrupted. No reply added.") from None
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
 async def chat():
     """Return keep, local or exit. Never receive the local conversation."""
     if not STARTER.is_file():
@@ -77,27 +131,20 @@ async def chat():
           "Codex allowance. Switching clears the current chat. Local context stays private unless you approve /share or /resume.")
     if input("Switch to Codex? [y/N] ").strip().lower() not in ("y", "yes"):
         return "keep"
-    active = False
+    connection = None
     try:
-        tid = STARTER.read_text().strip()
-        with TemporaryDirectory() as cwd:
-            async with open_server(cwd, experimental=True) as server:
-                async with asyncio.timeout(30):
-                    turn, model = await prepare(server, tid, cwd)
-                active = True
-                print(f"Codex ({model}) · fresh text-only chat. /provider ollama to return.")
-                return await dialogue_loop(server, tid, turn, model)
-    except ModelError as error:
-        print(f"Codex unavailable. {error}")
-    except TimeoutError:
-        print("Codex timed out during " + ("chat." if active else "startup."))
-    except OSError:
-        print("Could not access the Codex starter file or app server.")
-    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-        print("Unexpected Codex response. Could not verify isolation.")
-    if not active:
-        print("Still on Ollama. Current chat preserved.")
-    return "local" if active else "keep"
+        try:
+            connection = Connection(STARTER.read_text().strip())
+            await connection.connect()
+        except FAILURES as error:
+            report_failure(error)
+            print("Still on Ollama. Current chat preserved.")
+            return "keep"
+        print(f"Codex ({connection.model}) · fresh text-only chat. /provider ollama to return.")
+        return await dialogue_loop(connection)
+    finally:
+        if connection:
+            await connection.close()
 
 
 def bounded_request(history, text, note):
@@ -120,12 +167,18 @@ def bounded_request(history, text, note):
     return request
 
 
-async def dialogue_loop(server, tid, turn, model):
+async def dialogue_loop(connection):
+    pending = None
     history = []
     note = None
     context = usage = None
     while True:
-        text = input("You [Codex]: ").strip()
+        status = "Codex" if connection.server else "Codex paused"
+        try:
+            text = input(f"You [{status}]: ").strip()
+        except KeyboardInterrupt:
+            print("Input cancelled.")
+            continue
         command = " ".join(text.casefold().split())
         if not text:
             continue
@@ -133,16 +186,35 @@ async def dialogue_loop(server, tid, turn, model):
             return "exit"
         if command == "/provider ollama":
             return "local"
+        request = None
+        one_time = False
         if command in ("/provider", "/provider codex"):
-            print(f"Codex ({model}) · text only")
+            print(f"{status} ({connection.model}) · text only")
         elif command == "/clear":
             history.clear()
+            pending = None
             note = None
             context = usage = None
             print("Conversation cleared.")
         elif command.split()[0] == "/handoff":
             handoff.save_note(text, history)
+        elif command in ("/retry", "/reconnect"):
+            if command == "/retry" and pending is None:
+                print("No ordinary request to retry.")
+                continue
+            if not connection.server:
+                try:
+                    await connection.connect()
+                except FAILURES as error:
+                    report_failure(error)
+                    await connection.close()
+                    continue
+            if command == "/reconnect":
+                print("Connected. No message sent.")
+                continue
+            request = pending
         elif command == "/resume":
+            pending = None
             note = handoff.resume_note(cloud=True) or note
         elif command == "/history":
             show_history(history)
@@ -153,6 +225,9 @@ async def dialogue_loop(server, tid, turn, model):
         else:
             one_time = command.split()[0] == "/share"
             if one_time:
+                if not connection.server:
+                    print("Use /reconnect before sharing again.")
+                    continue
                 request = approved_request(text)
                 if not request:
                     continue
@@ -162,16 +237,32 @@ async def dialogue_loop(server, tid, turn, model):
             elif handle_local(text):
                 continue
             else:
+                if not connection.server:
+                    print("Nothing sent. Use /reconnect, /retry or /provider ollama.")
+                    continue
                 request = bounded_request(history, text, note)
             if not request or len(json.dumps(request, ensure_ascii=False).encode()) > config.CODEX_DIALOGUE_BYTES:
                 print("Message too long. Please split it into smaller parts. Nothing sent.")
                 continue
-            async with asyncio.timeout(120):
-                reply = await sample(server, tid, turn, request)
-            context, usage = request, reply.usage
-            if not one_time:
-                retained = request[1:] if note else request
-                if len(retained) - 1 < len(history):
-                    print("Older exchanges omitted from Codex context.")
-                history = retained + [dict(role="assistant", content=reply.text)]
-            print(f"{ASSISTANT_NAME}: {reply.text}")
+        if request is None:
+            continue
+        pending = None if one_time else request
+        try:
+            reply = await interruptible(connection, request)
+        except FAILURES as error:
+            report_failure(error)
+            await connection.close()
+            print("Completed turns kept. No automatic retry. Use /reconnect or /provider ollama.")
+            if pending:
+                print("Use /retry to resend the failed request. It may already have used allowance.")
+            else:
+                print("Repeat /share after reconnecting to approve a new request.")
+            continue
+        pending = None
+        context, usage = request, reply.usage
+        if not one_time:
+            retained = request[1:] if note else request
+            if len(retained) - 1 < len(history):
+                print("Older exchanges omitted from Codex context.")
+            history = retained + [dict(role="assistant", content=reply.text)]
+        print(f"{ASSISTANT_NAME}: {reply.text}")

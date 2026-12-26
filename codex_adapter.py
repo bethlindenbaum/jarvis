@@ -1,6 +1,6 @@
 """Experimental Codex transport. Keep out of the provider registry until isolated."""
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 import json
 import shutil
 from pathlib import Path
@@ -34,6 +34,26 @@ def check_thread(result, cwd):
         raise ModelError("Unexpected Codex thread configuration")
 
 
+def rpc_error(method, error):
+    """Expose actionable categories without echoing provider text or user input."""
+    code = error.get("code")
+    detail = json.dumps(error.get("data", {})).casefold() + " " + str(error.get("message", "")).casefold()
+    for markers, message in (
+        (("usagelimitexceeded", "usage limit", "quota exceeded"), "Codex usage limit reached. Wait for your allowance to reset."),
+        (("ratelimitexceeded", "rate limit", "too many requests"), "Codex rate limited this request. Wait before retrying."),
+        (("serveroverloaded", "server overloaded"), "Codex is busy. Try again later."),
+        (("unauthorized", "not signed in"), "Check your Codex sign-in."),
+        (("connectionfailed", "connection refused", "network is unreachable", "failed to connect"),
+         "Codex connection failed. Check your network."),
+        (("timed out", "timeout"), "Codex timed out."),
+    ):
+        if any(marker in detail for marker in markers):
+            return ModelError(message)
+    if code == 429:
+        return ModelError("Codex rate limited this request. Wait before retrying.")
+    return ModelError(f"Codex rejected {method} (code {code if isinstance(code, int) else 'unknown'}).")
+
+
 class Server:
     def __init__(self, process):
         self.process = process
@@ -58,11 +78,23 @@ class Server:
     async def call(self, method, **params):
         self.serial += 1
         self.send(id=self.serial, method=method, params=params)
+        try:
+            return await self._response(method)
+        except asyncio.CancelledError:
+            if method == "thread/sample":
+                # Target only this sample. The session owner closes the transport next.
+                try:
+                    await asyncio.wait_for(self.call("thread/sample/cancel", requestId=self.serial), 2)
+                except (ModelError, OSError, ValueError, KeyError, TypeError, AttributeError):
+                    pass
+            raise
+
+    async def _response(self, method):
         while True:
             event = await self.receive()
             if event.get("id") == self.serial:
                 if "error" in event:
-                    raise ModelError(f"Codex rejected {method} (code {event['error'].get('code', 'unknown')}).")
+                    raise rpc_error(method, event["error"])
                 return event["result"]
             if event.get("method") == "turn/completed":
                 raise ModelError("Unexpected early turn completion")
@@ -185,11 +217,13 @@ async def open_server(cwd, *, experimental=False):
         yield server
     finally:
         if process.returncode is None:
-            process.terminate()
+            with suppress(ProcessLookupError):
+                process.terminate()
             try:
                 await asyncio.wait_for(process.wait(), 5)
             except TimeoutError:
-                process.kill()
+                with suppress(ProcessLookupError):
+                    process.kill()
                 await process.wait()
 
 

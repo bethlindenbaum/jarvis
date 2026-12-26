@@ -44,7 +44,14 @@ Only the note carries over. The preview excludes assistant replies and Codex-mod
 
 ## Optional Codex text chat
 
-Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Ordinary requests include up to 12 recent complete exchanges. The serialized dialogue limit is 24 KiB, excluding platform instructions and the persona. Older pairs drop first. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. Codex mode has no file operations or desktop controls. Exiting from Codex skips recap generation. A failed sample ends the cloud chat without retrying the message locally.
+Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Ordinary requests include up to 12 recent complete exchanges. The serialized dialogue limit is 24 KiB, excluding platform instructions and the persona. Older pairs drop first. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. Codex mode has no file operations or desktop controls. Exiting from Codex skips recap generation. A failed request pauses Codex. Wayne retains completed exchanges in memory while this session stays open.
+
+### Recover a paused Codex chat
+
+- Press Ctrl+C while waiting for an answer to request cancellation. An interrupted request may still consume usage.
+- Use `/reconnect` to check the connection and permissions without resending a message. Then ask a new question or use `/retry` to resend the pending ordinary request. You can also use `/retry` directly while paused.
+- A failed `/share` needs a new preview and approval. A new request, `/resume`, `/clear`, switching or exiting discards any pending retry.
+- If usage is exhausted, save a local `/handoff` before switching to `/provider ollama`. Wayne never automatically replays a prompt on another provider.
 
 This experimental mode requires a locally provisioned `data/codex-starter-id` and a CLI supporting the experimental sampling protocol. The ignored file identifies a dedicated, approved thread containing only a readiness exchange. A fresh clone defaults to Ollama. Do not substitute a project thread. Clearing local context does not erase service records.
 

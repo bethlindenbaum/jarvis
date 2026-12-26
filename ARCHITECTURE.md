@@ -1,6 +1,6 @@
 # Wayne architecture
 
-## Current system · Step 10.16
+## Current system · Step 10.17
 
 ```text
 Terminal → main.py → /provider codex → codex_chat.py → thread/sample
@@ -52,7 +52,7 @@ Keep names and tone in `personality.py`. Preserve the existing `Reply` and `Mode
 1. Handle local commands and direct lookups first. Keep their results local, including on subsequent turns.
 2. When Beth selects Codex, explain that the configured persona including names and subsequent chat messages go to OpenAI using the signed-in Codex account. Start a fresh context. Do not forward earlier local turns, summaries, retrieved facts, project files or database content by default. Preview and request permission for any additional context.
 3. Build each request from eligible turns only. Preserve speaker roles and keep user material out of developer instructions. The prototype's scripted examples are for evaluation only. Keep dialogue in process memory, separate from project work. If tool isolation cannot be enforced, keep the integration limited to synthetic tests. Read-only mode alone permits reads.
-4. Match streamed events to the active thread and turn. Commit completed exchanges only. On cancellation, timeout, lost sign-in or exhausted quota, discard partial output from history, show the failure and offer a local retry. Never silently switch providers or replay the request.
+4. Match streamed events to the active thread and turn. Commit completed exchanges only. On cancellation, timeout, lost sign-in or exhausted quota, discard partial output from history, close the failed connection and retain completed exchanges in the running session. A fresh connection rechecks authentication, permissions and starter isolation before any explicit retry. One-time shares never enter retry state. Never silently switch providers or replay the request.
 5. Switching providers or clearing chat ends the active conversational context. Clear provider-specific notes and cached context too. Preserve saved SQLite facts. A new session cannot resume an old cloud thread implicitly.
 
 ### Project work and future controls

@@ -22,11 +22,12 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 10.14 | Added opt-in Codex text sampling with a dedicated readiness thread. Verified fresh contexts, local history exclusion, environment removal and return to Ollama. |
 | 10.15 | Added local memory recall and confirmed writes in Codex mode, plus optional one-time sharing. Verified with a temporary SQLite database and simulated Codex. |
 | 10.16 | Bounded Codex dialogue and added /handoff and /resume across providers and restarts. Verified a synthetic board handoff live, then cleared it. |
-| 10.17–10.18 | Verify connectivity, limits, cancellation, identity and recovery. Test real multi-turn conversations and compare latency. Simplify workarounds only with regression coverage. |
+| 10.17 | Added paused chat, explicit retry and reconnect, Ctrl+C cancellation and error categories. Verified interruption and recovery live. Usage limits were simulated. |
+| 10.18 | Run final integration checks for identity, privacy, provider switches, continuity and recovery. Review remaining limitations before Step 11. |
 
-### Resume after Step 10.16
+### Resume after Step 10.17
 
-Start Step 10.17 with failure recovery in `codex_chat.py` and `codex_adapter.py`. Distinguish timeouts, unavailable service, usage limits and cancellation. Avoid silent retries and preserve privacy boundaries. Use `test_provider_switch.py` for offline tests and temporary SQLite for any live checks. Keep accepted notes separate from `/context`, which can contain a one-time share. The sharing path itself has offline coverage only. Preserve the current personality and response lengths.
+Start Step 10.18 with the full test suite, including local Ollama checks. See `test_recovery.py` and `test_provider_switch.py` for offline cases. Test the still-unverified live one-time share with synthetic data and a temporary SQLite database only. Check latency and remaining limitations. Preserve current personality and response lengths. Do not use real personal memories in integration tests or deliberately exhaust usage.
 
 ### Benchmark cases
 

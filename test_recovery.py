@@ -1,0 +1,108 @@
+import asyncio
+import io
+import json
+import signal
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import AsyncMock, Mock, patch
+
+from brain import ModelError, Reply
+from codex_adapter import Server, rpc_error
+from codex_chat import dialogue_loop
+
+OK = Reply("accepted", (2, 1), False)
+
+
+class RecoveryTests(unittest.IsolatedAsyncioTestCase):
+    async def simulate(self, inputs, replies, reconnect_errors=()):
+        connection = Mock(server=True, model="fake")
+        connection.ask = AsyncMock(side_effect=replies)
+        errors = iter(reconnect_errors)
+
+        async def connect():
+            error = next(errors, None)
+            if error:
+                raise error
+            connection.server = True
+
+        async def close():
+            connection.server = None
+
+        connection.connect = AsyncMock(side_effect=connect)
+        connection.close = AsyncMock(side_effect=close)
+        output = io.StringIO()
+        with patch("builtins.input", side_effect=[*inputs, "exit"]), redirect_stdout(output):
+            self.assertEqual(await dialogue_loop(connection), "exit")
+        return connection, output.getvalue()
+
+    async def test_retry_only_when_requested(self):
+        conn, out = await self.simulate(
+            ["first", "second", "/history", "not sent", "/retry", "/retry", "third"],
+            [OK, TimeoutError(), OK, OK], [ConnectionError()])
+        calls = [call.args[0] for call in conn.ask.await_args_list]
+        self.assertEqual(calls[1], calls[2])
+        self.assertEqual(len(calls), 4)
+        self.assertEqual([m["content"] for m in calls[-1]],
+                         ["first", "accepted", "second", "accepted", "third"])
+        self.assertIn("timed out", out)
+        self.assertIn("Completed exchanges: 1", out)
+        self.assertEqual(conn.connect.await_count, 2)
+
+    async def test_reconnect_does_not_resend(self):
+        conn, _ = await self.simulate(
+            ["first", "failed", "/reconnect", "new question", "/retry"],
+            [OK, ModelError("Disconnected"), OK])
+        self.assertEqual(conn.ask.await_count, 3)
+        self.assertNotIn("failed", str(conn.ask.await_args.args))
+        self.assertIn("first", str(conn.ask.await_args.args))
+
+    async def test_clear_discards_retry(self):
+        conn, _ = await self.simulate(["first", "second", "/clear", "/retry", "/reconnect", "new"],
+                                      [OK, ConnectionError(), OK])
+        self.assertEqual(conn.ask.await_args.args[0], [{"role": "user", "content": "new"}])
+
+    async def test_failed_share_is_not_retryable(self):
+        with patch("codex_chat.approved_request", return_value=[dict(role="user", content="private")]):
+            conn, out = await self.simulate(["/share 1 test", "/retry", "/reconnect", "next"],
+                                            [TimeoutError(), OK])
+        self.assertEqual(conn.ask.await_count, 2)
+        self.assertNotIn("private", str(conn.ask.await_args.args))
+        self.assertIn("No ordinary request", out)
+
+    async def test_ctrl_c_preserves_session_and_restores_handler(self):
+        previous = signal.getsignal(signal.SIGINT)
+        async def interrupted(request):
+            signal.raise_signal(signal.SIGINT)
+            await asyncio.sleep(1)
+            self.fail("The pending request should have stopped")
+        conn, out = await self.simulate(["question", "/history"], interrupted)
+        self.assertIs(signal.getsignal(signal.SIGINT), previous)
+        self.assertIn("Request interrupted", out)
+        self.assertIn("Completed exchanges: 0", out)
+        conn.close.assert_awaited_once()
+
+    async def test_cancel_targets_pending_sample_only(self):
+        process = Mock()
+        started = asyncio.Event()
+        async def read():
+            if not started.is_set():
+                started.set()
+                await asyncio.Event().wait()
+            return b'{"id":2,"result":{}}'
+        process.stdout.readline = AsyncMock(side_effect=read)
+        task = asyncio.create_task(Server(process).call("thread/sample", prompt="sample"))
+        await started.wait()
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        sent = [json.loads(c.args[0]) for c in process.stdin.write.call_args_list]
+        self.assertEqual(sent[1]["method"], "thread/sample/cancel")
+        self.assertEqual(sent[1]["params"], {"requestId": sent[0]["id"]})
+
+    def test_safe_error_categories(self):
+        for kind, expected in [("usageLimitExceeded", "usage limit"), ("rateLimitExceeded", "rate limited"),
+                               ("httpConnectionFailed", "network"), ("unauthorized", "sign-in"),
+                               ("serverOverloaded", "busy"), ("unknown", "rejected")]:
+            error = rpc_error("thread/sample", dict(data=dict(type=kind), message="private text"))
+            self.assertIn(expected, str(error))
+            self.assertNotIn("private text", str(error))
