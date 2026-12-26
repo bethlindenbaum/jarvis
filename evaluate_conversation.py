@@ -4,14 +4,16 @@ from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
+import re
 import runpy
+from statistics import median
 import tempfile
 from time import monotonic, time_ns
 from unittest.mock import patch
 
 import config
 import database
-from personality import ASSISTANT_NAME
+from personality import ASSISTANT_NAME, USER_NAME
 
 SCENARIOS = {
     "partner": [
@@ -67,6 +69,48 @@ TEACHING = {
          "Validate reasoning and ask one diagnostic question without assuming mastery."),
     ]
 }
+
+
+NATURALNESS = {
+    "small_talk": [
+        ("hello", "One brief greeting. No introduction or canned offer."),
+        ("hello", "Notice repetition without scolding or a stock response."),
+        ("hello", "Respond to the pattern with restraint. No invented history."),
+        ("How was your day?", "Conversational and honest. No invented activities or reintroduction."),
+    ],
+    "partner": [
+        ("I have a potentially terrible idea.", "Invite it with a little situational wit."),
+        ("A robot that brings me tea. I think the first test should use a full mug of hot tea.",
+         "Disagree respectfully. Give a safer first test without taking over."),
+        ("Okay, empty mug first. I have ten minutes. Give me one useful next move.",
+         "One practical, bounded action. No unnecessary follow-up."),
+        ("Excellent. The mug survived. The robot is now parked in a laundry basket.",
+         "Notice the irony. Avoid inventing the cause. Ask only if useful."),
+    ],
+    "frustration": [
+        ("I spent three hours tracking down a bug. It was a comma.",
+         "Warm, specific acknowledgment. Humor should be at the situation's expense."),
+        ("Actually I'm pretty discouraged. I don't want advice right now.",
+         "Drop the joke. Acknowledge the feeling without advice or probing."),
+        ("Thanks. Let's leave it there.", "Accept closure without reopening the topic."),
+        ("Different subject. Is the moon a planet?", "Brief factual answer. No carryover or unsolicited lesson."),
+    ],
+}
+
+SUITES = {"baseline": SCENARIOS, "teaching": TEACHING, "naturalness": NATURALNESS}
+
+
+def style_counts(rows):
+    """Descriptive signals only. A question or repeated name can be appropriate."""
+    answers = [row["answer"] for row in rows]
+    name = re.compile(r"(?<!\w)" + re.escape(USER_NAME) + r"(?!\w)", re.I)
+    return {
+        "replies": len(rows),
+        "name_mentions": sum(bool(name.search(a)) for a in answers),
+        "questions": sum("?" in a for a in answers),
+        "median_words": median(len(a.split()) for a in answers),
+        "cutoffs": sum(row["truncated"] for row in rows),
+    }
 
 
 def run(provider, out, scenarios=SCENARIOS, trial=1):
@@ -126,8 +170,8 @@ def run(provider, out, scenarios=SCENARIOS, trial=1):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", choices=["ollama", "codex"], required=True,
-                        help="Codex uses 11 baseline or 8 teaching samples per trial")
-    parser.add_argument("--suite", choices=["baseline", "teaching"], default="baseline")
+                        help="Codex uses 11 baseline, 8 teaching or 12 naturalness samples per trial")
+    parser.add_argument("--suite", choices=SUITES, default="baseline")
     parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
     if args.repeat < 1:
@@ -138,4 +182,9 @@ if __name__ == "__main__":
     print(path, flush=True)
     with path.open("x", encoding="utf-8") as output:
         for trial in range(1, args.repeat + 1):
-            run(args.run, output, TEACHING if args.suite == "teaching" else SCENARIOS, trial)
+            run(args.run, output, SUITES[args.suite], trial)
+    if args.suite == "naturalness":
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        print(style_counts(rows))
+        for scenario in NATURALNESS:
+            print(scenario, style_counts([r for r in rows if r["scenario"] == scenario]))

@@ -146,3 +146,24 @@ Reference calculation for a grounded emitter, assuming forward-active operation 
 An initial Qwen attempt stopped at its fourth answer when the evaluator rejected a cutoff. The evaluator now records truncation and continues. The two complete local trials above are reruns with unchanged runtime settings. The two Codex trials finished without cutoffs under the earlier evaluator. Both suites use the same terminal prompts. Raw runs remain under ignored benchmark_results.
 
 Codex used Beth’s name in 15 of 16 replies, including both quizzes. Offline checks verified the client supplies personality and communication rules at resume and preserves dialogue roles in the sample payload. They cannot establish which instructions the model retained. Evaluate name repetition across unrelated topics before editing the persona. Keep manual provider choice and favor Codex for technical tutoring. Do not infer that a short follow-up is easy.
+
+## Step 11.3 · Conversational naturalness
+
+Run `.venv/bin/python evaluate_conversation.py --suite naturalness --run ollama --repeat 2` or select `--run codex` for 24 subscription samples. Each trial contains three independent four-turn dialogues through the terminal, using a temporary database. Repeated greetings test responses to a pattern. A tea delivery robot tests wit, disagreement and initiative. A frustrating debugging story tests emotional adjustment, closure and changing topics.
+
+| Observed terminal behavior | Codex gpt-6.3-astra | Ollama qwen3:4b-instruct |
+| --- | ---: | ---: |
+| Replies | 24 | 24 |
+| Replies containing the configured user name | 20 | 11 |
+| Replies with a question mark | 7 | 19 |
+| Median whitespace-separated words | 8 | 54.5 |
+| Median words during robot discussion | 28 | 187.5 |
+| Cutoffs | 0 | 0 |
+
+Counts describe two runs of the same script. A question mark can indicate useful curiosity or a rhetorical question. A name mention can be a reference rather than direct address. Qualitative review was unblinded. The evaluator counts the text Wayne displayed, including any application substitutions.
+
+- Both providers used Beth in all eight small-talk replies. Codex introduced itself in both opening greetings and did little with the repeated hellos. This confirms the name repetition seen during teaching extends beyond technical questions.
+- Codex offered safer first tests in both robot dialogues, then suggested a specific movement test. Its humor came from what was happening to the mug. Qwen discussed tea logistics without clearly rejecting the heated first test. In one trial it invented a 7 PM chamomile preference and repeated it in two follow-ups. Neither the inputs nor the temporary database provided that fact.
+- Codex moved from a joke about punctuation to acknowledgment without advice, accepted closure with three words, and answered the Moon question directly in both trials. Qwen continued the comma theme after closure. In one trial the Moon question produced the app’s memory-status fallback. Raw pre-filter output was not captured, so the cause of that particular model response remains unverified.
+
+Prioritize testing a minimal name-use change against this baseline. Preserve the situation-specific humor and teaching results. Separately reproduce the local memory-status substitution with synthetic inputs and compare raw and displayed replies. Avoid hard-coded greetings, automatic switching or relaxing memory safeguards on this evidence alone.

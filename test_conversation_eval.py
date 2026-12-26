@@ -94,3 +94,23 @@ class ConversationEvalTests(unittest.TestCase):
         rows = list(map(json.loads, out.getvalue().splitlines()))
         self.assertEqual([(r["answer"], r["truncated"]) for r in rows],
                          [("partial", True), ("complete", False)])
+
+    def test_naturalness_resets_between_scenarios_and_trials(self):
+        from evaluate_conversation import NATURALNESS
+        out = io.StringIO()
+        with patch("brain.generate", return_value=Reply("Hi!", (10, 2), False)) as generate:
+            for trial in (1, 2):
+                run("ollama", out, NATURALNESS, trial)
+        rows = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual(len(rows), 24)
+        self.assertEqual([len(c.args[0]) for c in generate.call_args_list], [2, 4, 6, 8] * 6)
+        self.assertEqual([r["question"] for r in rows[:3]], ["hello"] * 3)
+        self.assertEqual([r["trial"] for r in rows], [1] * 12 + [2] * 12)
+
+    def test_style_counts_once_per_reply(self):
+        from evaluate_conversation import style_counts
+        with patch("evaluate_conversation.USER_NAME", "Beth"):
+            counts = style_counts([dict(answer="Beth? BETH?", truncated=False),
+                                   dict(answer="Bethany replied.", truncated=True)])
+        self.assertEqual(counts, dict(replies=2, name_mentions=1, questions=1,
+                                      median_words=2, cutoffs=1))

@@ -32,7 +32,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **11.2 complete.** [Teaching follow-through](BENCHMARKS.md) tested two eight-turn lessons on each provider. Both recovered from a detour. Codex preserved hints and correctly graded the new circuit. Qwen revealed answers and challenged correct reasoning. No runtime settings or personality changes.
 
-**Resume at 11.3.** Evaluate conversational naturalness across different topics, especially name repetition, humor, respectful disagreement and how Wayne responds to uncertainty. Compare against Beth’s preferred examples before proposing prompt changes. Preserve the existing teaching behavior and concise defaults. Keep routing manual.
+**11.3 complete.** [Naturalness results](BENCHMARKS.md) cover 48 live replies. Codex handled humor, pushback and closure well but used Beth in 20 of 24 responses. Qwen invented a preference and one topic change triggered a memory-status response. No personality or runtime changes.
+
+**Resume at 11.4.** Compare one minimal name-use instruction against the existing Codex baseline in an isolated experiment. Verify that it reaches the sampling path. Retest greetings, technical teaching, disagreement and closure before adopting changes. Separately investigate the Qwen memory-status substitution with synthetic inputs. Preserve memory safeguards, manual provider selection and response lengths.
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 
