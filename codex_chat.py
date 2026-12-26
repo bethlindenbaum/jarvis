@@ -84,9 +84,17 @@ async def chat():
                 active = True
                 print(f"Codex ({model}) · fresh text-only chat. /provider ollama to return.")
                 return await dialogue_loop(server, tid, turn, model)
-    except (ModelError, OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
-        print("Codex unavailable or isolation check failed. No automatic retry.")
-        return "local" if active else "keep"
+    except ModelError as error:
+        print(f"Codex unavailable. {error}")
+    except TimeoutError:
+        print("Codex timed out during " + ("chat." if active else "startup."))
+    except OSError:
+        print("Could not access the Codex starter file or app server.")
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+        print("Unexpected Codex response. Could not verify isolation.")
+    if not active:
+        print("Still on Ollama. Current chat preserved.")
+    return "local" if active else "keep"
 
 
 async def dialogue_loop(server, tid, turn, model):

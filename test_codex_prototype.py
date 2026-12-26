@@ -76,7 +76,8 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
         process.wait = AsyncMock()
         process.stdout.readline = AsyncMock(side_effect=[
             b'{"id":1,"result":{}}', b'{"id":2,"result":{"account":{"type":"apiKey"}}}'])
-        with patch("asyncio.create_subprocess_exec", return_value=process):
+        with patch("codex_adapter.codex_executable", return_value="/mock/codex"), \
+                patch("asyncio.create_subprocess_exec", return_value=process):
             with self.assertRaisesRegex(ModelError, "ChatGPT"):
                 async with open_server("/tmp"):
                     self.fail("Server accepted unexpected authentication")
@@ -113,3 +114,14 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result.text, "final_answer")
             server.call.assert_awaited_with("turn/start", threadId="t",
                                            input=[dict(type="text", text=prompt)])
+
+    def test_cli_discovery_without_desktop_path(self):
+        from unittest.mock import patch
+        from codex_adapter import BUNDLED_CLI, codex_executable
+        with patch("shutil.which", side_effect=lambda path: path if path == str(BUNDLED_CLI) else None):
+            self.assertEqual(codex_executable(), str(BUNDLED_CLI))
+        with patch("shutil.which", side_effect=[None, "/opt/bin/codex"]):
+            self.assertEqual(codex_executable(), "/opt/bin/codex")
+        with patch("shutil.which", return_value=None):
+            with self.assertRaisesRegex(ModelError, "CLI not found"):
+                codex_executable()

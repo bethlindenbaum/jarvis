@@ -2,12 +2,26 @@
 import asyncio
 from contextlib import asynccontextmanager
 import json
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
 
 from brain import ModelError, Reply
 from personality import SYSTEM_PROMPT
+
+
+BUNDLED_CLI = Path("/Applications/ChatGPT.app/Contents/Resources/"
+                   "codex-cli/CodexCLI.app/Contents/MacOS/codex")
+
+
+def codex_executable():
+    # The desktop app adds this directory to its own PATH, not to Terminal's.
+    for candidate in (BUNDLED_CLI, "codex"):
+        executable = shutil.which(str(candidate))
+        if executable:
+            return str(Path(executable).absolute())
+    raise ModelError("Codex CLI not found in ChatGPT.app or on PATH.")
 
 
 def check_thread(result, cwd):
@@ -48,7 +62,7 @@ class Server:
             event = await self.receive()
             if event.get("id") == self.serial:
                 if "error" in event:
-                    raise ModelError(event["error"]["message"])
+                    raise ModelError(f"Codex rejected {method} (code {event['error'].get('code', 'unknown')}).")
                 return event["result"]
             if event.get("method") == "turn/completed":
                 raise ModelError("Unexpected early turn completion")
@@ -149,7 +163,7 @@ class Conversation:
 async def open_server(cwd, *, experimental=False):
     try:
         process = await asyncio.create_subprocess_exec(
-            "codex", "app-server", "--disable", "shell_tool", "--disable", "apps",
+            codex_executable(), "app-server", "--disable", "shell_tool", "--disable", "apps",
             "--disable", "memories", "--disable", "hooks", "--disable", "plugins",
             "--disable", "unified_exec", "--disable", "shell_snapshot", "-c", 'web_search="disabled"', "-c", "mcp_servers={}",
             cwd=cwd, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
