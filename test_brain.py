@@ -11,6 +11,9 @@ import memory
 
 
 class BrainTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("session_summary.save_session"))
+
     def test_chat_and_summary_share_provider(self):
         fake = Mock()
         fake.input_bound.side_effect = lambda text: len(text) + 10

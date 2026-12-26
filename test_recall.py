@@ -10,6 +10,7 @@ from memory import recall_message
 
 class RecallTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("session_summary.save_session"))
         self.history = [
             {"role": "system", "content": "instructions"},
             {"role": "user", "content": "hello"},

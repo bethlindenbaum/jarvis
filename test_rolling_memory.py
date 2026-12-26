@@ -16,6 +16,9 @@ from personality import SYSTEM_PROMPT
 
 
 class RollingMemoryTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("session_summary.save_session"))
+
     def test_merge_notes(self):
         first = memory.merge_notes("", '{"project_name":"Kite","favorite_color":"red"}')
         self.assertEqual(memory.merge_notes(first, "{}"), first)
@@ -37,10 +40,12 @@ class RollingMemoryTests(unittest.TestCase):
                     base, [100, room - 100 + extra], "next", "next", None
                 ), expected)
 
-    def test_live_conversation(self):
+    @patch("saved_context.retrieve", return_value=(None, ""))
+    def test_live_conversation(self, _retrieve):
         # Generate real token pressure with repetitive, unimportant test data.
         # The normal window selector, model and reply settings stay in effect.
         pad = "Ignore this filler: " + "1+" * 745 + "\n"
+        self.enterContext(patch("database.remember_new"))
         inputs = [
             "My project is called Finch. My favorite color is blue.",
             pad + "Reply only OK.",

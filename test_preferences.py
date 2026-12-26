@@ -10,6 +10,12 @@ from preferences import Preferences
 
 
 class PreferenceTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("session_summary.save_session"))
+        self.enterContext(patch("database.remember_new"))
+        path = self.enterContext(patch("database.DATABASE_PATH"))
+        path.exists.return_value = False
+
     def test_both_terminal_sessions(self):
         lines = [
             "hello", "what is my favirite color", "it is blue",

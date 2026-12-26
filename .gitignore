@@ -3,3 +3,7 @@ __pycache__/
 *.py[cod]
 .env
 .DS_Store
+
+# Local memory database and SQLite sidecar files
+/data/wayne.db
+/data/wayne.db-*
