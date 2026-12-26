@@ -15,10 +15,12 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 10.3 | Evaluate Dot availability, voice, continuity, approvals and delegation with sample data. Verify whether a supported programmatic interface exists. |
 | 10.4 | Evaluate Codex SDK and App Server for project isolation, read-only investigation, streaming, cancellation and edit approval. |
 | 10.5 | Study Pace, Codex Voice and gesture-controlled CAD implementations. Review licenses, dependencies and evidence before reuse. |
-| 10.6–10.8 | Create a shared benchmark and compare installed models, then research alternatives. |
-| 10.9–10.11 | Prototype subscription-authenticated Codex in an isolated sample project. Compare quality, speed, resource use, privacy and incremental cost. Choose an architecture. |
-| 10.12–10.14 | Implement approved providers and manual switching behind the existing model interface. |
-| 10.15–10.18 | Verify permission enforcement, identity, memory and failure recovery. Simplify workarounds only with regression coverage. |
+| 10.6–10.10 | Completed local benchmarks and isolated Codex evaluation. See [comparison and limitations](BENCHMARKS.md). |
+| 10.11 | Selected a [hybrid architecture](ARCHITECTURE.md) with manual chat selection, local memory processing and separate project jobs. |
+| 10.12 | Separate chat provider selection from local memory calls. Test routing with fake providers and keep Ollama as the default. |
+| 10.13 | Build the Codex chat adapter with synthetic inputs. Verify sign-in, tool isolation, role handling, cancellation and failures before using personal input. |
+| 10.14 | Add explicit provider switching, visible status and a fresh context on switch. Verify local-only content stays local across follow-ups. |
+| 10.15–10.18 | Verify permissions, identity, memory and recovery. Test real multi-turn conversations and compare latency. Simplify workarounds only with regression coverage. |
 
 ### Benchmark cases
 

@@ -17,14 +17,45 @@ Terminal → main.py → local commands or conversation
 - **Writes.** Explicit statements may create facts. Clear corrections can update them. Other conflicting values require confirmation. The app reports database results. Natural-language safeguards remain fallible.
 - **Continuity.** Normal exit can replace the latest recap. A simple resume request displays that recap directly. Combined requests use it as approximate background. There is no full persistent transcript or per-project history.
 
-## Proposed design
+## Step 10.11 · Architecture decision
 
-Wayne owns the conversation, user preferences and permission decisions. A conversational model can delegate a scoped task to Codex. Local tools can handle window control and other actions. Text, speech and gesture inputs should invoke the same actions so permission checks apply consistently.
+Wayne will manage the conversation locally. Beth can select Codex for deeper reasoning, teaching and coding discussions, or Ollama for offline and private chat. Use manual selection first. Start each session locally until Beth explicitly chooses otherwise. Keep the active provider visible. The [benchmark](BENCHMARKS.md) favored Codex for engineering accuracy and Qwen for responsiveness.
 
-1. Interpret the request and identify the target workspace, files or windows.
-2. Select only necessary context. Keep personal memory local by default. Ask before sending private material to an external provider.
-3. Begin coding investigations read-only. Present proposed edits and request approval before applying them. Enforce access in software. Handle denial and cancellation explicitly.
-4. Execute within the approved scope. Check the actual result using a diff, test, or resulting window state. Report failures and incomplete work.
-5. Keep long-running jobs separate from conversation so Beth can ask questions, interrupt or cancel.
+This decision describes planned behavior. Today the terminal uses Ollama and the separate Codex prototype accepts fixed synthetic cases only.
 
-These integrations are planned. The current chat cannot operate the desktop or delegate to Codex. Evaluate the [Codex App Server](https://developers.openai.com/codex/app-server/) for approvals and task events. Treat [Dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) as a comparison until a supported integration is verified.
+```text
+Terminal · later voice and gestures
+           ↓
+Wayne session controller → local commands, facts and recap
+           ├─ context selection → chosen chat provider → reply
+           └─ proposed action → permission check → scoped tool → verification
+```
+
+### Separate chat from memory processing
+
+Changing the global provider today would also redirect internal calls from memory selection and recap generation. Those calls can contain personal information. Choose a provider per purpose in `brain.py`.
+
+| Purpose | Execution | Data boundary |
+| --- | --- | --- |
+| Commands, transcript recall and direct facts | Local Python and SQLite | No model request |
+| Memory selection, rolling notes and exit recap | Local processing, Ollama where required | Never fall back to Codex |
+| Conversation and teaching | Selected Ollama or Codex adapter | Only context allowed for this provider |
+| Project investigation and edits | Future dedicated task runner | Explicit workspace, thread and permissions |
+
+Keep names and tone in `personality.py`. Preserve the existing `Reply` and `ModelError` interface. Each adapter owns its model name, input estimate and supported options. Reject unsupported requirements explicitly. Report unknown token counts as unknown. Keep structured memory calls on their local settings even when chat changes.
+
+### A conversation turn
+
+1. Handle local commands and direct lookups first. Keep their results local, including on subsequent turns.
+2. When Beth selects Codex, explain that the configured persona including names and subsequent chat messages go to OpenAI using the signed-in Codex account. Start a fresh context. Do not forward earlier local turns, summaries, retrieved facts, project files or database content by default. Preview and request permission for any additional context.
+3. Build each request from eligible turns only. Preserve speaker roles and keep user material out of developer instructions. The prototype's scripted examples are for evaluation only. Use an ephemeral, tool-free conversation separate from project work. If tool isolation cannot be enforced, keep the integration limited to synthetic tests. Read-only mode alone permits reads.
+4. Match streamed events to the active thread and turn. Commit completed exchanges only. On cancellation, timeout, lost sign-in or exhausted quota, discard partial output from history, show the failure and offer a local retry. Never silently switch providers or replay the request.
+5. Switching providers or clearing chat ends the active conversational context. Clear provider-specific notes and cached context too. Preserve saved SQLite facts. A new session cannot resume an old cloud thread implicitly.
+
+### Project work and future controls
+
+Use a separate, cancellable job for coding tasks. Bind an explicitly selected project directory to a Codex thread ID. Verify the workspace before resuming an existing thread. Never guess from a title or import unrelated conversations. Keep chat available while jobs run.
+
+Start with authorized read-only investigation. Show the proposed diff and affected paths. Bind approval to that exact change and current file contents. Denial, cancellation, a changed file or an unexpected request stops execution. Apply only the reviewed change through a scoped executor. Check the resulting diff and report which tests actually ran. A model's claim of success is insufficient.
+
+Use the same action registry for terminal, speech and gesture input. Each action declares its target, required permission, executor and result check. For example, a window move succeeds only after checking its resulting position. Keep model output separate from approval events.
