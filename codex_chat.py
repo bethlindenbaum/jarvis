@@ -10,7 +10,7 @@ import config
 import handoff
 from brain import ModelError, Reply
 from codex_adapter import open_server
-from local_recall import approved_request, handle_local
+from local_recall import approved_request, confirm, handle_local
 from memory import show_context, show_history, show_tokens
 from personality import ASSISTANT_NAME, USER_NAME, PERSONALITY, COMMUNICATION
 
@@ -32,7 +32,10 @@ def verify(thread, tid):
             or len(items[0]["content"]) != 1 or items[0]["content"][0]["text"] != CHECK
             or items[1]["text"].strip() != "READY"):
         raise ModelError("Unexpected starter content.")
-    return turns[0]["id"]
+    turn_id = turns[0].get("id")
+    if not isinstance(turn_id, str) or not turn_id.strip():
+        raise ModelError("Invalid starter turn ID.")
+    return turn_id
 
 
 async def check_source(server, tid):
@@ -129,7 +132,7 @@ async def chat():
         return "keep"
     print("Codex sends Wayne's persona, names and this new chat to OpenAI using your "
           "Codex allowance. Switching clears the current chat. Local context stays private unless you approve /share or /resume.")
-    if input("Switch to Codex? [y/N] ").strip().lower() not in ("y", "yes"):
+    if not confirm("Switch to Codex?"):
         return "keep"
     connection = None
     try:

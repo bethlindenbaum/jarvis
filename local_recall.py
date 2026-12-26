@@ -13,6 +13,8 @@ def lookup(*, memory_id=None, category=None, key=None):
     if not database.DATABASE_PATH.exists():
         return None
     with closing(sqlite3.connect(database.DATABASE_PATH.as_uri() + "?mode=ro", uri=True)) as db:
+        if not database.has_memories_table(db):
+            return None
         if memory_id is not None:
             return db.execute("SELECT category, key, value FROM memories WHERE id = ?",
                               (memory_id,)).fetchone()
@@ -23,7 +25,7 @@ def lookup(*, memory_id=None, category=None, key=None):
 def confirm(question):
     try:
         return input(question + " [y/N] ").strip().casefold() in {"yes", "y"}
-    except EOFError:
+    except (EOFError, KeyboardInterrupt):
         return False
 
 
@@ -54,11 +56,27 @@ def handle_local(text):
     if candidate:
         if saved and saved[2].casefold() == value.casefold():
             print("Already saved locally.")
-        elif not saved and not confirm(f"Save {key} = {value!r} locally? Nothing goes to Codex."):
-            print("Memory unchanged.")
         else:
-            database.remember_new(*candidate, correction=False, confirm=lambda name, old, new:
-                                  confirm(f"Change local {name} from {old!r} to {new!r}?"))
+            question = (f"Change local {key} from {saved[2]!r} to {value!r}?" if saved else
+                        f"Save {key} = {value!r} locally? Nothing goes to Codex.")
+            if not confirm(question):
+                print("Memory unchanged.")
+                return True
+            # A confirmed update cannot turn into an insert if another session deletes it.
+            try:
+                with closing(database.connect_database()) as db:
+                    database.create_memories_table(db)
+                    if saved:
+                        changed = database.update_memory(db, *candidate, expected=saved[2])
+                    else:
+                        changed = database.save_memory(db, *candidate)
+                if changed:
+                    action = "Updated" if saved else "Saved"
+                    print(f"{action} memory: {category} / {key} = {value}")
+                else:
+                    print("Memory changed elsewhere. Please retry.")
+            except (OSError, sqlite3.Error):
+                print("Could not save local memory. Nothing sent.")
         return True
     if saved:
         label = "Current project: " if project else ""

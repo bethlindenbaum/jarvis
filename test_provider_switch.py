@@ -149,6 +149,22 @@ class SwitchingTests(unittest.TestCase):
         self.assertIn("Nothing sent", out)
         self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
 
+    def test_25_switch_cycles_never_mix_histories(self):
+        lines = []
+        for i in range(25):
+            lines.extend([f"private local {i}", "/provider codex", "yes", f"cloud {i}",
+                          "/provider ollama"])
+        state, _, calls = self.run_chat([*lines, "exit"])
+        prompts = [json.loads(c.kwargs["prompt"].split("\n", 1)[1])
+                   for c in calls if c.args[0] == "thread/sample"]
+        self.assertEqual(prompts, [[dict(role="user", content=f"cloud {i}")] for i in range(25)])
+        self.assertEqual(len(state["messages"]), 1)
+
+    def test_ctrl_c_at_switch_prompt_preserves_local_history(self):
+        state, _, calls = self.run_chat(["private", "/provider codex", KeyboardInterrupt(), "exit"])
+        self.assertEqual(state["messages"][1]["content"], "private")
+        self.assertFalse(calls)
+
     def test_decline_keeps_local_chat(self):
         state, _, calls = self.run_chat(["private", "/provider codex", "no", "exit"])
         self.assertEqual(state["messages"][1]["content"], "private")

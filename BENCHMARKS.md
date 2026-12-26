@@ -87,3 +87,18 @@ Run `.venv/bin/python check_codex_sharing.py --run` separately to use three Code
 | Recall the original chip after the share | Larch-61 | 3.35 s |
 
 A local favorite lookup and a denied share generated no extra samples. The approved request excluded previous chat. The next ordinary request excluded the shared project and sharing question. Switching back to Ollama cleared conversation state. Timing covers the sampling RPC only, excluding initialization, isolation checks and user interaction. These three short replies do not predict long-answer latency.
+
+## Step 10 stress review · December 26, 2026
+
+The final suite passed 89 tests (87 offline, two live Ollama). Before adding the legacy database case, the 86 offline tests also passed in five shuffled orders using seeds 4, 17, 29, 79 and 101. The 1,000 window cases use a fixed independent seed of 1018.
+
+Run `.venv/bin/python -m unittest test_step10_stress test_provider_switch test_recovery` for focused offline coverage. Tests use disposable databases and simulated transports. Each stress run checks 300 questions with 18 injected disconnects, 25 provider round trips, and 1,000 randomized context windows against an independent reference. Other checks include simultaneous memory changes, interrupted confirmations, corrupt and older databases, and environment changes during a request.
+
+Four defects reproduced and corrected during review
+
+- An initial handoff could leave the memories table missing. Both new and legacy databases now support a first save.
+- Deletion between memory lookup and update could recreate a fact without approval. Updates now require the reviewed value to still exist.
+- Ctrl+C at a confirmation could discard the chat. The confirmation now defaults to denial.
+- Empty or invalid starter turn IDs could reach the sampling path. Verification now rejects them.
+
+Both separate live Codex checks passed. The three sharing samples took 2.59, 3.16 and 3.02 seconds. The experimental agent test recalled a corrected 16-bit width and confirmed interruption. These short live checks complement simulated long sessions. They do not demonstrate long-run model accuracy, service-side retention behavior or actual quota exhaustion.

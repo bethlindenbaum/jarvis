@@ -39,6 +39,7 @@ def save_note(text, history):
         return
     try:
         with closing(database.connect_database()) as db, db:
+            database.create_memories_table(db)
             db.execute("""CREATE TABLE IF NOT EXISTS handoff (
                 id INTEGER PRIMARY KEY CHECK(id=1), note TEXT NOT NULL)""")
             db.execute("INSERT OR REPLACE INTO handoff VALUES (1, ?)", (note,))

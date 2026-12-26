@@ -98,8 +98,17 @@ def delete_memory(connection, category, key, expected_value):
     return cursor.rowcount == 1
 
 
+def has_memories_table(connection):
+    # A database created by an earlier handoff can contain only the note.
+    return connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='memories'"
+    ).fetchone() is not None
+
+
 def list_memories(connection):
     """Return saved memories in ID order."""
+    if not has_memories_table(connection):
+        return []
     return connection.execute("""
         SELECT id, category, key, value, source
         FROM memories
