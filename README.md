@@ -1,6 +1,6 @@
 # Wayne · JARVIS
 
-Wayne is a personal engineering assistant built in Python. The current version runs in a terminal, talks to a local Ollama model and remembers selected facts across sessions. The long-term goal is a conversational partner that can explain concepts, investigate code, propose changes for approval and interact with a Mac by voice and gesture.
+Wayne is a personal engineering assistant built in Python. The current version runs in a terminal, supports local Ollama and optional Codex text chat, and remembers selected facts across sessions. The long-term goal is a conversational partner that can explain concepts, investigate code, propose changes for approval and interact with a Mac by voice and gesture.
 
 [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Model benchmarks](BENCHMARKS.md) · [Optional ideas](FUTURE_IDEAS.md)
 

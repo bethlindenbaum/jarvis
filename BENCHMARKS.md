@@ -73,3 +73,17 @@ Run `.venv/bin/python check_codex_chat.py --run` to spend up to four turns of Co
 The live check returned `Kestrel 16` after a correction from 8 bits and confirmed `interrupted` for the final turn. Offline tests cover mismatched turns, failed authentication, timeouts, disconnects, tool events, partial replies and follow-up roles.
 
 The adapter disables several tool features and rejects unexpected activities. An event can arrive after work begins. Neither the successful test nor a read-only sandbox establishes complete tool isolation. Keep this experiment on synthetic inputs until that boundary is enforced.
+
+## Step 10.18 — Terminal integration checkpoint
+
+The full suite passed 76 tests, including the live Ollama processor handoff and rolling memory checks. The cooldown and usage-limit paths use simulated errors. The earlier live interruption check confirmed cancellation and successful recall after reconnecting.
+
+Run `.venv/bin/python check_codex_sharing.py --run` separately to use three Codex samples with the configured names and a temporary synthetic database. The check inspects outgoing sampling prompts and stops on an unexpected fact or request. It does not inspect provider-side storage.
+
+| Live gpt-6.3-astra check | Observed result | Sample time |
+| --- | --- | ---: |
+| Identify speakers after naming a test chip | Beth Wayne | 3.31 s |
+| Approve only the synthetic project title | Quartz-73 | 2.84 s |
+| Recall the original chip after the share | Larch-61 | 3.35 s |
+
+A local favorite lookup and a denied share generated no extra samples. The approved request excluded previous chat. The next ordinary request excluded the shared project and sharing question. Switching back to Ollama cleared conversation state. Timing covers the sampling RPC only, excluding initialization, isolation checks and user interaction. These three short replies do not predict long-answer latency.

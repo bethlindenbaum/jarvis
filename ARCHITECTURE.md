@@ -1,6 +1,6 @@
 # Wayne architecture
 
-## Current system · Step 10.17
+## Current system · Step 10.18
 
 ```text
 Terminal → main.py → /provider codex → codex_chat.py → thread/sample

@@ -23,11 +23,13 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 10.15 | Added local memory recall and confirmed writes in Codex mode, plus optional one-time sharing. Verified with a temporary SQLite database and simulated Codex. |
 | 10.16 | Bounded Codex dialogue and added /handoff and /resume across providers and restarts. Verified a synthetic board handoff live, then cleared it. |
 | 10.17 | Added paused chat, explicit retry and reconnect, Ctrl+C cancellation and error categories. Verified interruption and recovery live. Usage limits were simulated. |
-| 10.18 | Run final integration checks for identity, privacy, provider switches, continuity and recovery. Review remaining limitations before Step 11. |
+| 10.18 | Completed the full suite and live Codex sharing check. See [integration results](BENCHMARKS.md). |
 
-### Resume after Step 10.17
+### Resume after Step 10.18
 
-Start Step 10.18 with the full test suite, including local Ollama checks. See `test_recovery.py` and `test_provider_switch.py` for offline cases. Test the still-unverified live one-time share with synthetic data and a temporary SQLite database only. Check latency and remaining limitations. Preserve current personality and response lengths. Do not use real personal memories in integration tests or deliberately exhaust usage.
+Step 10 is complete. Start Step 11.1 by evaluating natural conversation and adaptive teaching before changing prompts. Beth likes the current Codex response lengths and personality. Check a short greeting, subtle humor, respectful disagreement, and a transition from a beginner explanation to a rigorous worked example and a follow-up quiz. Preserve concise defaults and avoid canned replies.
+
+Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 
 ### Benchmark cases
 
