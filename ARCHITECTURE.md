@@ -1,9 +1,10 @@
 # Wayne architecture
 
-## Current system · Step 10.12
+## Current system · Step 10.14
 
 ```text
-Terminal → main.py → local commands or conversation
+Terminal → main.py → /provider codex → codex_chat.py → thread/sample
+                   → local commands or conversation
                       ├─ preferences.py → candidate facts and corrections
                       ├─ memory.py → transcript window and rolling notes
                       ├─ saved_context.py → direct lookup or memory_selector.py
@@ -21,7 +22,9 @@ Terminal → main.py → local commands or conversation
 
 Wayne will manage the conversation locally. Beth can select Codex for deeper reasoning, teaching and coding discussions, or Ollama for offline and private chat. Use manual selection first. Start each session locally until Beth explicitly chooses otherwise. Keep the active provider visible. The [benchmark](BENCHMARKS.md) favored Codex for engineering accuracy and Qwen for responsiveness.
 
-This decision describes planned behavior. Today the terminal uses Ollama and the separate Codex test commands accept fixed synthetic cases only. The experimental asynchronous adapter in `codex_adapter.py` returns a `Reply` for a completed turn and discards the conversation on failure or cancellation. It is deliberately absent from the chat provider registry. See the [multi-turn check](BENCHMARKS.md).
+The terminal starts locally. Codex mode uses a separate conversation loop with no access to the local transcript. The Step 10.13 agent turn adapter remains limited to synthetic checks. The interactive path only uses `thread/sample` for dialogue. The installed CLI requires a persistent root thread for sampling. Its only saved exchange is a fixed readiness check. Resume can restore environment access, so Wayne clears the selection and checks the loaded thread before sending input. It checks the starter again after each response. This checks the visible thread, not provider-side logs.
+
+The experimental protocol returns text or no answer for a tool attempt. Wayne never retries via an agent turn. The sample prompt is a JSON list of role-labeled messages from the current Codex chat. It contains no earlier Ollama conversation. Ordinary chat does not use project threads.
 
 ```text
 Terminal · later voice and gestures
@@ -33,7 +36,7 @@ Wayne session controller → local commands, facts and recap
 
 ### Separate chat from memory processing
 
-Step 10.12 separates memory inference from chat in `brain.py`. Memory requests use a dedicated local Ollama client and `MEMORY_MODEL`. The client checks installed model metadata and refuses remote aliases. The chat context can still contain retrieved facts and notes. Filtering that context is required before enabling external chat.
+Step 10.12 separates memory inference from chat in `brain.py`. Memory requests use a dedicated local Ollama client and `MEMORY_MODEL`. The client checks installed model metadata and refuses remote aliases. Only Ollama chat receives local notes and retrieved facts.
 
 | Purpose | Execution | Data boundary |
 | --- | --- | --- |
@@ -48,7 +51,7 @@ Keep names and tone in `personality.py`. Preserve the existing `Reply` and `Mode
 
 1. Handle local commands and direct lookups first. Keep their results local, including on subsequent turns.
 2. When Beth selects Codex, explain that the configured persona including names and subsequent chat messages go to OpenAI using the signed-in Codex account. Start a fresh context. Do not forward earlier local turns, summaries, retrieved facts, project files or database content by default. Preview and request permission for any additional context.
-3. Build each request from eligible turns only. Preserve speaker roles and keep user material out of developer instructions. The prototype's scripted examples are for evaluation only. Use an ephemeral, tool-free conversation separate from project work. If tool isolation cannot be enforced, keep the integration limited to synthetic tests. Read-only mode alone permits reads.
+3. Build each request from eligible turns only. Preserve speaker roles and keep user material out of developer instructions. The prototype's scripted examples are for evaluation only. Keep dialogue in process memory, separate from project work. If tool isolation cannot be enforced, keep the integration limited to synthetic tests. Read-only mode alone permits reads.
 4. Match streamed events to the active thread and turn. Commit completed exchanges only. On cancellation, timeout, lost sign-in or exhausted quota, discard partial output from history, show the failure and offer a local retry. Never silently switch providers or replay the request.
 5. Switching providers or clearing chat ends the active conversational context. Clear provider-specific notes and cached context too. Preserve saved SQLite facts. A new session cannot resume an old cloud thread implicitly.
 

@@ -21,6 +21,9 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 
 | Command | What it shows or changes |
 | --- | --- |
+| `/provider` | Active chat provider and model |
+| `/provider codex` | Confirm a fresh text-only Codex chat |
+| `/provider ollama` | Return to a fresh local chat |
 | `/memory` or `/memories` | Saved preferences and project facts |
 | `/summary` | Latest saved recap |
 | `/history` | Current conversation and any rolling notes |
@@ -30,6 +33,12 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 | `exit` | Attempts to summarize the conversation and closes Wayne |
 
 Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/python database.py --help` for manual memory management.
+
+## Optional Codex text chat
+
+Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Each request resends that dialogue. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded. Codex mode has no memory commands, automatic saves, file operations or desktop controls. Exiting from Codex skips recap generation. A failed sample ends the cloud chat without retrying the message locally.
+
+This experimental mode requires a locally provisioned `data/codex-starter-id` and a CLI supporting the experimental sampling protocol. The ignored file identifies a dedicated, approved thread containing only a readiness exchange. A fresh clone defaults to Ollama. Do not substitute a project thread. Clearing local context does not erase service records.
 
 ## Data and testing
 

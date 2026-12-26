@@ -10,3 +10,4 @@ __pycache__/
 
 # Local benchmark transcripts and measurements
 /benchmark_results/
+/data/codex-starter-id

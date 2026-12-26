@@ -1,3 +1,5 @@
+import asyncio
+import config
 import re
 
 import brain
@@ -93,7 +95,27 @@ while True:
         show_tokens(last_usage)
         continue
 
-    if user_input.lower() == "/clear":
+    command = " ".join(user_input.casefold().split())
+    if command in ("/provider", "/provider ollama"):
+        print(f"Chat: {config.PROVIDER} ({config.MODEL}). Memory: local Ollama ({config.MEMORY_MODEL}).")
+        print("Use /provider codex for text-only chat.")
+        continue
+    if command == "/provider codex":
+        from codex_chat import chat
+        try:
+            outcome = asyncio.run(chat())
+        except (KeyboardInterrupt, EOFError):
+            print("Codex interrupted.")
+            outcome = "local"
+        if outcome == "keep":
+            continue
+        if outcome == "exit":
+            print(f"{ASSISTANT_NAME}: Goodbye!")
+            break
+        print("Back on Ollama.")
+        command = "/clear"
+
+    if command == "/clear":
         # Keep the system prompt and discard all conversation turns.
         messages = messages[:1]
         exchange_costs.clear()
@@ -108,7 +130,7 @@ while True:
 
     if user_input.startswith("/"):
         print("Unknown command. Available commands are /memory, /memories, "
-              "/summary, /history, /context, /tokens, /clear and exit.")
+              "/summary, /history, /context, /tokens, /provider, /clear and exit.")
         continue
 
     # Transcript lookups are read-only, like /history. Quoting a message

@@ -146,7 +146,7 @@ class Conversation:
 
 
 @asynccontextmanager
-async def open_server(cwd):
+async def open_server(cwd, *, experimental=False):
     try:
         process = await asyncio.create_subprocess_exec(
             "codex", "app-server", "--disable", "shell_tool", "--disable", "apps",
@@ -160,7 +160,8 @@ async def open_server(cwd):
     try:
         try:
             async with asyncio.timeout(30):
-                await server.call("initialize", clientInfo=dict(name="wayne_eval", version="0.1"))
+                await server.call("initialize", clientInfo=dict(name="wayne_eval", version="0.1"),
+                                  capabilities={"experimentalApi": experimental})
                 server.send(method="initialized", params={})
                 auth = await server.call("account/read", refreshToken=False)
                 if (auth.get("account") or {}).get("type") != "chatgpt":

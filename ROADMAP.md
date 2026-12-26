@@ -19,7 +19,7 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 10.11 | Selected a [hybrid architecture](ARCHITECTURE.md) with manual chat selection, local memory processing and separate project jobs. |
 | 10.12 | Separated chat and local memory calls. Tested provider routing and failure handling. Ollama remains the default. |
 | 10.13 | Built the experimental Codex adapter. Verified sign-in, multi-turn correction and cancellation with synthetic inputs. Complete tool isolation remains unverified. |
-| 10.14 | Require enforced isolation before enabling personal Codex chat. Add explicit provider switching, visible status and a fresh context on switch. Verify local-only content stays local across follow-ups. |
+| 10.14 | Added opt-in Codex text sampling with a dedicated readiness thread. Verified fresh contexts, local history exclusion, environment removal and return to Ollama. |
 | 10.15–10.18 | Verify permissions, identity, memory and recovery. Test real multi-turn conversations and compare latency. Simplify workarounds only with regression coverage. |
 
 ### Benchmark cases
