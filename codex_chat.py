@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import config
+import handoff
 from brain import ModelError, Reply
 from codex_adapter import open_server
 from local_recall import approved_request, handle_local
@@ -72,7 +74,7 @@ async def chat():
         print("Codex unavailable. No approved starter thread configured.")
         return "keep"
     print("Codex sends Wayne's persona, names and this new chat to OpenAI using your "
-          "Codex allowance. Switching clears the current chat. Saved facts stay local unless you approve /share.")
+          "Codex allowance. Switching clears the current chat. Local context stays private unless you approve /share or /resume.")
     if input("Switch to Codex? [y/N] ").strip().lower() not in ("y", "yes"):
         return "keep"
     active = False
@@ -98,8 +100,29 @@ async def chat():
     return "local" if active else "keep"
 
 
+def bounded_request(history, text, note):
+    """Keep the newest contiguous complete exchanges and the entire new question."""
+    prefix = [dict(role="user", content=handoff.background(note))] if note else []
+    latest = dict(role="user", content=text)
+    request = prefix + [latest]
+    def size(items):
+        return len(json.dumps(items, ensure_ascii=False).encode())
+    if size(request) > config.CODEX_DIALOGUE_BYTES:
+        return None
+    recent = []
+    for end in range(len(history), max(0, len(history) - 2 * config.CODEX_HISTORY_PAIRS), -2):
+        pair = history[end - 2:end]
+        candidate = prefix + pair + recent + [latest]
+        if size(candidate) > config.CODEX_DIALOGUE_BYTES:
+            break
+        recent = pair + recent
+        request = candidate
+    return request
+
+
 async def dialogue_loop(server, tid, turn, model):
     history = []
+    note = None
     context = usage = None
     while True:
         text = input("You [Codex]: ").strip()
@@ -114,8 +137,13 @@ async def dialogue_loop(server, tid, turn, model):
             print(f"Codex ({model}) · text only")
         elif command == "/clear":
             history.clear()
+            note = None
             context = usage = None
             print("Conversation cleared.")
+        elif command.split()[0] == "/handoff":
+            handoff.save_note(text, history)
+        elif command == "/resume":
+            note = handoff.resume_note(cloud=True) or note
         elif command == "/history":
             show_history(history)
         elif command == "/context":
@@ -134,10 +162,16 @@ async def dialogue_loop(server, tid, turn, model):
             elif handle_local(text):
                 continue
             else:
-                request = history + [dict(role="user", content=text)]
+                request = bounded_request(history, text, note)
+            if not request or len(json.dumps(request, ensure_ascii=False).encode()) > config.CODEX_DIALOGUE_BYTES:
+                print("Message too long. Please split it into smaller parts. Nothing sent.")
+                continue
             async with asyncio.timeout(120):
                 reply = await sample(server, tid, turn, request)
             context, usage = request, reply.usage
             if not one_time:
-                history = request + [dict(role="assistant", content=reply.text)]
+                retained = request[1:] if note else request
+                if len(retained) - 1 < len(history):
+                    print("Older exchanges omitted from Codex context.")
+                history = retained + [dict(role="assistant", content=reply.text)]
             print(f"{ASSISTANT_NAME}: {reply.text}")

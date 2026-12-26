@@ -21,12 +21,12 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 10.13 | Built the experimental Codex adapter. Verified sign-in, multi-turn correction and cancellation with synthetic inputs. Complete tool isolation remains unverified. |
 | 10.14 | Added opt-in Codex text sampling with a dedicated readiness thread. Verified fresh contexts, local history exclusion, environment removal and return to Ollama. |
 | 10.15 | Added local memory recall and confirmed writes in Codex mode, plus optional one-time sharing. Verified with a temporary SQLite database and simulated Codex. |
-| 10.16 | Next checkpoint. Bound Codex conversation growth and design opt-in continuity across switches and restarts. Preserve local-only turns and one-time sharing boundaries. |
+| 10.16 | Bounded Codex dialogue and added /handoff and /resume across providers and restarts. Verified a synthetic board handoff live, then cleared it. |
 | 10.17–10.18 | Verify connectivity, limits, cancellation, identity and recovery. Test real multi-turn conversations and compare latency. Simplify workarounds only with regression coverage. |
 
-### Resume after Step 10.15
+### Resume after Step 10.16
 
-Start with `codex_chat.dialogue_loop`, `local_recall.py` and `test_provider_switch.py`. Ordinary Codex turns resend the full current cloud dialogue. Switching clears it. The last request shown by `/context` can contain a one-time share and must never seed a recap or a later prompt. Keep the current personality and response lengths. The new sharing path has offline coverage only. Use synthetic facts for any live checks.
+Start Step 10.17 with failure recovery in `codex_chat.py` and `codex_adapter.py`. Distinguish timeouts, unavailable service, usage limits and cancellation. Avoid silent retries and preserve privacy boundaries. Use `test_provider_switch.py` for offline tests and temporary SQLite for any live checks. Keep accepted notes separate from `/context`, which can contain a one-time share. The sharing path itself has offline coverage only. Preserve the current personality and response lengths.
 
 ### Benchmark cases
 

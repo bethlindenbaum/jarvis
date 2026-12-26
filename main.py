@@ -1,5 +1,6 @@
 import asyncio
 import config
+import handoff
 import re
 
 import brain
@@ -58,6 +59,7 @@ exchange_costs = []
 summary = ""
 history_trimmed = False
 preferences = Preferences()
+note = None
 
 
 while True:
@@ -96,6 +98,13 @@ while True:
         continue
 
     command = " ".join(user_input.casefold().split())
+    if command.split()[0] == "/handoff":
+        handoff.save_note(user_input, messages[1:])
+        continue
+    if command == "/resume":
+        note = handoff.resume_note(cloud=False) or note
+        window_usage = None
+        continue
     if command in ("/provider", "/provider ollama"):
         print(f"Chat: {config.PROVIDER} ({config.MODEL}). Memory: local Ollama ({config.MEMORY_MODEL}).")
         print("Use /provider codex for text-only chat.")
@@ -118,6 +127,7 @@ while True:
     if command == "/clear":
         # Keep the system prompt and discard all conversation turns.
         messages = messages[:1]
+        note = None
         exchange_costs.clear()
         summary = ""
         history_trimmed = False
@@ -130,7 +140,7 @@ while True:
 
     if user_input.startswith("/"):
         print("Unknown command. Available commands are /memory, /memories, "
-              "/summary, /history, /context, /tokens, /provider, /clear and exit.")
+              "/summary, /history, /context, /tokens, /handoff, /resume, /provider, /clear and exit.")
         continue
 
     # Transcript lookups are read-only, like /history. Quoting a message
@@ -185,6 +195,8 @@ while True:
         request_text = f"My favorite {preferences.pending} is now {candidate[2]}."
         background = ("Acknowledge the user's correction briefly in second person "
                       "('your', not 'my'). Do not add personal details.\n\n")
+    if note:
+        background = handoff.background(note) + background
     current_message = {"role": "user", "content": background + request_text}
     system_cost = brain.input_bound(SYSTEM_PROMPT)
     dropped = select_window(

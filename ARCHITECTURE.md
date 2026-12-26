@@ -1,6 +1,6 @@
 # Wayne architecture
 
-## Current system · Step 10.15
+## Current system · Step 10.16
 
 ```text
 Terminal → main.py → /provider codex → codex_chat.py → thread/sample
@@ -16,7 +16,7 @@ Terminal → main.py → /provider codex → codex_chat.py → thread/sample
 - **Conversation.** `config.py` sets the provider, model and context budgets. The current window is 4,096 tokens with 1,024 reserved for replies. Older exchanges become bounded notes based on user messages.
 - **Memory.** Direct favorite questions can be answered locally. For less direct requests, a local model can select one candidate ID. Python validates it and supplies the stored value. The selector sees preference labels and may see the project title.
 - **Writes.** Explicit statements may create facts. Clear corrections can update them. Other conflicting values require confirmation. The app reports database results. Natural-language safeguards remain fallible.
-- **Continuity.** Normal exit can replace the latest recap. A simple resume request displays that recap directly. Combined requests use it as approximate background. There is no full persistent transcript or per-project history.
+- **Continuity.** Normal exit can replace the latest recap. A simple resume request displays that recap directly. Combined requests use it as approximate background. A separate opt-in handoff in SQLite can be loaded in either provider. There is no full persistent transcript or per-project history.
 
 ## Step 10.11 · Architecture decision
 
@@ -24,7 +24,7 @@ Wayne will manage the conversation locally. Beth can select Codex for deeper rea
 
 The terminal starts locally. In Codex mode, `local_recall.py` handles explicit memory commands and recognized statements locally. A confirmed `/share` request sends one snapshot separately and skips the history append. Codex mode uses a separate conversation loop with no access to the local transcript. The Step 10.13 agent turn adapter remains limited to synthetic checks. The interactive path only uses `thread/sample` for dialogue. The installed CLI requires a persistent root thread for sampling. Its only saved exchange is a fixed readiness check. Resume can restore environment access, so Wayne clears the selection and checks the loaded thread before sending input. It checks the starter again after each response. This checks the visible thread, not provider-side logs.
 
-The experimental protocol returns text or no answer for a tool attempt. Wayne never retries via an agent turn. The sample prompt is a JSON list of role-labeled messages from the current Codex chat. It contains no earlier Ollama conversation. Ordinary chat does not use project threads.
+The experimental protocol returns text or no answer for a tool attempt. Wayne never retries via an agent turn. The sample prompt includes a bounded JSON list of role-labeled messages. Only an explicitly resumed note can carry earlier Ollama text into an ordinary request. The note is attached once per request outside the history window. One-time shares bypass both. Ordinary chat does not use project threads.
 
 ```text
 Terminal · later voice and gestures

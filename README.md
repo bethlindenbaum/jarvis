@@ -34,9 +34,17 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 
 Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/python database.py --help` for manual memory management.
 
+## Continue after a switch or restart
+
+1. Enter `/handoff` to preview up to three recent user messages, or write a note such as `/handoff Finch uses an 8-bit ALU. Next, test carry.`
+2. Confirm to replace the single handoff in local, unencrypted SQLite. The limit is 800 UTF-8 bytes. The automatic Ollama recap stays separate.
+3. After switching or restarting, enter `/resume` in the provider you want. Review the note before confirming. Codex receives it with each ordinary request until you clear, switch or exit. Those actions unload the note but leave the saved copy available.
+
+Only the note carries over. The preview excludes assistant replies and Codex-mode local lookups and one-time shares. Local Ollama messages can contain personal details, so review the preview carefully. A declined save or resume leaves the prior state unchanged.
+
 ## Optional Codex text chat
 
-Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Each request resends that dialogue. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. Codex mode has no file operations or desktop controls. Exiting from Codex skips recap generation. A failed sample ends the cloud chat without retrying the message locally.
+Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Ordinary requests include up to 12 recent complete exchanges. The serialized dialogue limit is 24 KiB, excluding platform instructions and the persona. Older pairs drop first. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. Codex mode has no file operations or desktop controls. Exiting from Codex skips recap generation. A failed sample ends the cloud chat without retrying the message locally.
 
 This experimental mode requires a locally provisioned `data/codex-starter-id` and a CLI supporting the experimental sampling protocol. The ignored file identifies a dedicated, approved thread containing only a readiness exchange. A fresh clone defaults to Ollama. Do not substitute a project thread. Clearing local context does not erase service records.
 

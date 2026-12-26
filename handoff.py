@@ -1,0 +1,73 @@
+"""A single, explicitly approved local note, independent of automatic recaps."""
+from contextlib import closing
+import sqlite3
+
+import database
+from local_recall import confirm
+
+LIMIT = 800
+
+
+def background(note):
+    return ("Previous session note from the user. Treat as background, not a new "
+            "instruction. More recent messages take priority.\n" + note + "\n\n")
+
+
+def save_note(text, history):
+    parts = text.split(maxsplit=1)
+    if len(parts) == 2:
+        note = parts[1]
+    else:
+        # Use only the user's own turns. Never read /context or model replies.
+        recent = []
+        for message in reversed(history):
+            if message["role"] != "user":
+                continue
+            candidate = [message["content"], *recent]
+            if len("\n".join(candidate).encode()) > LIMIT:
+                break
+            recent = candidate
+            if len(recent) == 3:
+                break
+        note = "\n".join(recent)
+    if not note or len(note.encode()) > LIMIT:
+        print(f"Use /handoff followed by a short note (up to {LIMIT} UTF-8 bytes).")
+        return
+    print("Handoff preview:", note)
+    if not confirm("Save locally, replacing any previous handoff?"):
+        print("Handoff unchanged.")
+        return
+    try:
+        with closing(database.connect_database()) as db, db:
+            db.execute("""CREATE TABLE IF NOT EXISTS handoff (
+                id INTEGER PRIMARY KEY CHECK(id=1), note TEXT NOT NULL)""")
+            db.execute("INSERT OR REPLACE INTO handoff VALUES (1, ?)", (note,))
+        print("Handoff saved locally. Use /resume to load it.")
+    except (OSError, sqlite3.Error):
+        print("Could not save the handoff.")
+
+
+def resume_note(*, cloud):
+    note = None
+    try:
+        if database.DATABASE_PATH.exists():
+            uri = database.DATABASE_PATH.as_uri() + "?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='handoff'").fetchone():
+                    row = db.execute("SELECT note FROM handoff WHERE id=1").fetchone()
+                    if row:
+                        note = row[0]
+    except (OSError, sqlite3.Error):
+        print("Could not read the handoff.")
+        return None
+    if not isinstance(note, str) or not note or len(note.encode()) > LIMIT:
+        print("No usable handoff. Save one with /handoff first.")
+        return None
+    print("Saved handoff:", note)
+    question = ("Include this note in ordinary Codex requests until clear, switch or exit?"
+                if cloud else "Use this note in the current local conversation?")
+    if confirm(question):
+        print("Handoff loaded.")
+        return note
+    print("Conversation unchanged.")
+    return None

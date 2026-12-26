@@ -9,6 +9,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
+import config
 import codex_chat as chat
 from brain import ModelError, Reply
 
@@ -101,6 +102,52 @@ class SwitchingTests(unittest.TestCase):
             "what's my favorite color", "what is my favorite animal", "exit"])
         self.assertIn("Wayne: gold", out)
         self.assertIn("Wayne: a turtle", out)
+
+    def test_restart_preview_and_clear(self):
+        self.run_chat(["private local text", "/handoff Build an ALU", "y", "exit"])
+        _, out, calls = self.run_chat(["/provider codex", "y", "/resume", "n", "first",
+            "/resume", "yes", "second", "/share 1 choose", "y", "third", "/clear", "fourth", "exit"])
+        prompts = [c.kwargs["prompt"] for c in calls if c.args[0] == "thread/sample"]
+        self.assertEqual([p.count("Build an ALU") for p in prompts], [0, 1, 0, 1, 0])
+        self.assertNotIn("private local text", str(calls))
+        self.assertIn("Handoff loaded", out)
+
+    def test_handoff_after_share_uses_only_ordinary_user_text(self):
+        state, out, _ = self.run_chat(["/provider codex", "yes", "ordinary prompt",
+            "/memories", "what is my favorite color?", "/share 1 pick a palette", "yes",
+            "/handoff", "yes", "/provider ollama", "/resume", "yes", "continue", "exit"])
+        request = str(state["last_context"])
+        self.assertIn("ordinary prompt", request)
+        for excluded in ("indigo", "palette", "cloud answer", "favorite color?"):
+            self.assertNotIn(excluded, request)
+        self.assertIn("Handoff saved", out)
+
+    def test_declined_replacement_and_local_clear(self):
+        state, _, _ = self.run_chat(["/handoff original", "y", "/handoff replacement", "n",
+            "/resume", "y", "continue", "exit"])
+        self.assertIn("original", str(state["last_context"]))
+        self.assertNotIn("replacement", str(state["last_context"]))
+        state, _, _ = self.run_chat(["/resume", "y", "/clear", "continue", "exit"])
+        self.assertNotIn("original", str(state["last_context"]))
+
+    def test_bounded_dialogue_keeps_complete_pairs(self):
+        with patch.object(config, "CODEX_HISTORY_PAIRS", 1):
+            _, out, calls = self.run_chat(["/provider codex", "y", "old", "new", "latest", "exit"])
+        prompts = [c.kwargs["prompt"] for c in calls if c.args[0] == "thread/sample"]
+        items = json.loads(prompts[-1].split("\n", 1)[1])
+        self.assertEqual([m["content"] for m in items], ["new", "cloud answer", "latest"])
+        self.assertIn("Older exchanges omitted", out)
+
+    def test_byte_limit_and_oversized_turn(self):
+        pair = [dict(role="user", content="a"), dict(role="assistant", content="b")]
+        limit = len(json.dumps(pair + [dict(role="user", content="🐢")],
+                               ensure_ascii=False).encode())
+        with patch.object(config, "CODEX_DIALOGUE_BYTES", limit):
+            self.assertEqual(len(chat.bounded_request(pair, "🐢", None)), 3)
+            self.assertEqual(len(chat.bounded_request(pair, "🐢!", None)), 1)
+            _, out, calls = self.run_chat(["/provider codex", "y", "🐢" * limit, "ok", "exit"])
+        self.assertIn("Nothing sent", out)
+        self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
 
     def test_decline_keeps_local_chat(self):
         state, _, calls = self.run_chat(["private", "/provider codex", "no", "exit"])

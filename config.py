@@ -16,3 +16,7 @@ SUMMARY_SPACE = SUMMARY_BYTES + 64  # Include the summary label and formatting.
 if not (0 < REPLY_RESERVE < CONTEXT_SIZE and 0 < SUMMARY_LIMIT < CONTEXT_SIZE
         and 0 < SUMMARY_BYTES and SUMMARY_SPACE < INPUT_BUDGET):
     raise ValueError("Check the chat and summary budgets in config.py.")
+
+# Limits apply to serialized dialogue only, excluding Codex platform instructions.
+CODEX_HISTORY_PAIRS = 12
+CODEX_DIALOGUE_BYTES = 24 * 1024
