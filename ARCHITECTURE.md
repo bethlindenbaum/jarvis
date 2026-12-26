@@ -1,6 +1,6 @@
 # Wayne architecture
 
-## Current system · Step 10.14
+## Current system · Step 10.15
 
 ```text
 Terminal → main.py → /provider codex → codex_chat.py → thread/sample
@@ -22,7 +22,7 @@ Terminal → main.py → /provider codex → codex_chat.py → thread/sample
 
 Wayne will manage the conversation locally. Beth can select Codex for deeper reasoning, teaching and coding discussions, or Ollama for offline and private chat. Use manual selection first. Start each session locally until Beth explicitly chooses otherwise. Keep the active provider visible. The [benchmark](BENCHMARKS.md) favored Codex for engineering accuracy and Qwen for responsiveness.
 
-The terminal starts locally. Codex mode uses a separate conversation loop with no access to the local transcript. The Step 10.13 agent turn adapter remains limited to synthetic checks. The interactive path only uses `thread/sample` for dialogue. The installed CLI requires a persistent root thread for sampling. Its only saved exchange is a fixed readiness check. Resume can restore environment access, so Wayne clears the selection and checks the loaded thread before sending input. It checks the starter again after each response. This checks the visible thread, not provider-side logs.
+The terminal starts locally. In Codex mode, `local_recall.py` handles explicit memory commands and recognized statements locally. A confirmed `/share` request sends one snapshot separately and skips the history append. Codex mode uses a separate conversation loop with no access to the local transcript. The Step 10.13 agent turn adapter remains limited to synthetic checks. The interactive path only uses `thread/sample` for dialogue. The installed CLI requires a persistent root thread for sampling. Its only saved exchange is a fixed readiness check. Resume can restore environment access, so Wayne clears the selection and checks the loaded thread before sending input. It checks the starter again after each response. This checks the visible thread, not provider-side logs.
 
 The experimental protocol returns text or no answer for a tool attempt. Wayne never retries via an agent turn. The sample prompt is a JSON list of role-labeled messages from the current Codex chat. It contains no earlier Ollama conversation. Ordinary chat does not use project threads.
 
@@ -36,7 +36,7 @@ Wayne session controller → local commands, facts and recap
 
 ### Separate chat from memory processing
 
-Step 10.12 separates memory inference from chat in `brain.py`. Memory requests use a dedicated local Ollama client and `MEMORY_MODEL`. The client checks installed model metadata and refuses remote aliases. Only Ollama chat receives local notes and retrieved facts.
+Step 10.12 separates memory inference from chat in `brain.py`. Memory requests use a dedicated local Ollama client and `MEMORY_MODEL`. The client checks installed model metadata and refuses remote aliases. Only Ollama chat receives automatically retrieved facts and notes.
 
 | Purpose | Execution | Data boundary |
 | --- | --- | --- |

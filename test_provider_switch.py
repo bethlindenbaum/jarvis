@@ -1,6 +1,9 @@
 import io
 import json
 import runpy
+import tempfile
+import database
+from contextlib import closing
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -18,6 +21,14 @@ def source():
 
 
 class SwitchingTests(unittest.TestCase):
+    def setUp(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch("database.DATABASE_PATH", Path(folder) / "test.db"))
+        with closing(database.connect_database()) as db:
+            database.create_memories_table(db)
+            database.save_memory(db, "preference", "favorite_color", "indigo")
+            database.save_memory(db, "project", "current_project", "Kite 45")
+
     def run_chat(self, lines):
         out = io.StringIO()
         with patch("builtins.input", side_effect=lines), redirect_stdout(out), \
@@ -52,6 +63,44 @@ class SwitchingTests(unittest.TestCase):
         self.assertEqual(len(state["messages"]), 1)
         self.assertIsNone(state["last_context"])
         self.assertIn("Back on Ollama", out)
+
+    def test_local_answers_never_replayed(self):
+        _, out, calls = self.run_chat(["/provider codex", "y", "/memories",
+            "What's my favorite color?", "what am I working on?", "what are my recent projects",
+            "hello", "/history", "exit"])
+        self.assertIn("Wayne: indigo", out)
+        self.assertIn("Current project: Kite 45", out)
+        self.assertNotIn("indigo", str(calls))
+        self.assertNotIn("Kite 45", str(calls))
+        self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
+
+    def test_unknown_fact_and_denied_write_stay_local(self):
+        _, out, calls = self.run_chat(["/provider codex", "y", "my favorite color is orange",
+            "no", "what is my favorite color?", "what is my favorite food?", "exit"])
+        self.assertIn("Wayne: indigo", out)
+        self.assertIn("saved favorite food", out)
+        self.assertFalse(any(c.args[0] == "thread/sample" for c in calls))
+
+    def test_share_exactly_once(self):
+        _, out, calls = self.run_chat(["/provider codex", "y", "prior", "/share 2 denied", "n",
+            "/share 999 missing", "/share 1 suggest a palette", "y", "later", "exit"])
+        prompts = [c.kwargs["prompt"] for c in calls if c.args[0] == "thread/sample"]
+        self.assertEqual(len(prompts), 3)
+        self.assertIn("indigo", prompts[1])
+        self.assertNotIn("prior", prompts[1])
+        self.assertNotIn("Kite 45", str(calls))
+        self.assertNotIn("indigo", prompts[2])
+        self.assertNotIn("palette", prompts[2])
+        self.assertEqual(prompts[2].count("cloud answer"), 1)
+
+    def test_save_confirmations_and_restart(self):
+        _, _, calls = self.run_chat(["/provider codex", "y", "my favorite color is red", "n",
+            "my favorite animal is a turtle", "y", "my favorite color is gold", "yes", "exit"])
+        self.assertFalse(any(c.args[0] == "thread/sample" for c in calls))
+        _, out, _ = self.run_chat(["/provider codex", "y", "/clear",
+            "what's my favorite color", "what is my favorite animal", "exit"])
+        self.assertIn("Wayne: gold", out)
+        self.assertIn("Wayne: a turtle", out)
 
     def test_decline_keeps_local_chat(self):
         state, _, calls = self.run_chat(["private", "/provider codex", "no", "exit"])

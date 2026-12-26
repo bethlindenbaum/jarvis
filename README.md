@@ -36,9 +36,16 @@ Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/pyt
 
 ## Optional Codex text chat
 
-Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Each request resends that dialogue. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded. Codex mode has no memory commands, automatic saves, file operations or desktop controls. Exiting from Codex skips recap generation. A failed sample ends the cloud chat without retrying the message locally.
+Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Each request resends that dialogue. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. Codex mode has no file operations or desktop controls. Exiting from Codex skips recap generation. A failed sample ends the cloud chat without retrying the message locally.
 
 This experimental mode requires a locally provisioned `data/codex-starter-id` and a CLI supporting the experimental sampling protocol. The ignored file identifies a dedicated, approved thread containing only a readiness exchange. A fresh clone defaults to Ollama. Do not substitute a project thread. Clearing local context does not erase service records.
+
+### Memory in Codex mode
+
+- `/memories` and `/memory` display saved facts locally. Direct questions like “What’s my favorite color?” and “What am I working on?” use SQLite. Only one current project is stored.
+- Recognized statements such as “My favorite color is green” prompt before a new save or change. These exchanges stay out of Codex history. For corrections, repeat the whole statement.
+- For a one-off answer using a fact, try `/share 1 Suggest a matching color palette` after checking the ID. Review the preview. Only an affirmative answer sends the selected fact and question. The request excludes earlier chat. Its reply stays out of later prompts. The last request is visible locally via `/context` until replaced or cleared.
+- Recognition covers specific phrases. Other text you type in Codex mode, including personal details and casual corrections, can go to OpenAI as regular chat. For private input, switch to Ollama first.
 
 ## Data and testing
 

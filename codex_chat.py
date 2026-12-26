@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 
 from brain import ModelError, Reply
 from codex_adapter import open_server
+from local_recall import approved_request, handle_local
 from memory import show_context, show_history, show_tokens
 from personality import ASSISTANT_NAME, USER_NAME, PERSONALITY, COMMUNICATION
 
@@ -71,7 +72,7 @@ async def chat():
         print("Codex unavailable. No approved starter thread configured.")
         return "keep"
     print("Codex sends Wayne's persona, names and this new chat to OpenAI using your "
-          "Codex allowance. Switching clears the current chat. Saved memories stay local.")
+          "Codex allowance. Switching clears the current chat. Saved facts stay local unless you approve /share.")
     if input("Switch to Codex? [y/N] ").strip().lower() not in ("y", "yes"):
         return "keep"
     active = False
@@ -121,12 +122,22 @@ async def dialogue_loop(server, tid, turn, model):
             show_context(context)
         elif command == "/tokens":
             show_tokens(usage)
-        elif text.startswith("/"):
-            print("Use /provider ollama for local commands. No message sent.")
         else:
-            request = history + [dict(role="user", content=text)]
+            one_time = command.split()[0] == "/share"
+            if one_time:
+                request = approved_request(text)
+                if not request:
+                    continue
+            elif text.startswith("/") and command not in ("/memory", "/memories"):
+                print("Use /memories, /share ID question or /provider ollama. No message sent.")
+                continue
+            elif handle_local(text):
+                continue
+            else:
+                request = history + [dict(role="user", content=text)]
             async with asyncio.timeout(120):
                 reply = await sample(server, tid, turn, request)
             context, usage = request, reply.usage
-            history = request + [dict(role="assistant", content=reply.text)]
+            if not one_time:
+                history = request + [dict(role="assistant", content=reply.text)]
             print(f"{ASSISTANT_NAME}: {reply.text}")
