@@ -21,7 +21,7 @@ Terminal → main.py → local commands or conversation
 
 Wayne will manage the conversation locally. Beth can select Codex for deeper reasoning, teaching and coding discussions, or Ollama for offline and private chat. Use manual selection first. Start each session locally until Beth explicitly chooses otherwise. Keep the active provider visible. The [benchmark](BENCHMARKS.md) favored Codex for engineering accuracy and Qwen for responsiveness.
 
-This decision describes planned behavior. Today the terminal uses Ollama and the separate Codex prototype accepts fixed synthetic cases only.
+This decision describes planned behavior. Today the terminal uses Ollama and the separate Codex test commands accept fixed synthetic cases only. The experimental asynchronous adapter in `codex_adapter.py` returns a `Reply` for a completed turn and discards the conversation on failure or cancellation. It is deliberately absent from the chat provider registry. See the [multi-turn check](BENCHMARKS.md).
 
 ```text
 Terminal · later voice and gestures

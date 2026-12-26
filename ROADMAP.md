@@ -18,8 +18,8 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 10.6–10.10 | Completed local benchmarks and isolated Codex evaluation. See [comparison and limitations](BENCHMARKS.md). |
 | 10.11 | Selected a [hybrid architecture](ARCHITECTURE.md) with manual chat selection, local memory processing and separate project jobs. |
 | 10.12 | Separated chat and local memory calls. Tested provider routing and failure handling. Ollama remains the default. |
-| 10.13 | Build the Codex chat adapter with synthetic inputs. Verify sign-in, tool isolation, role handling, cancellation and failures before using personal input. |
-| 10.14 | Add explicit provider switching, visible status and a fresh context on switch. Verify local-only content stays local across follow-ups. |
+| 10.13 | Built the experimental Codex adapter. Verified sign-in, multi-turn correction and cancellation with synthetic inputs. Complete tool isolation remains unverified. |
+| 10.14 | Require enforced isolation before enabling personal Codex chat. Add explicit provider switching, visible status and a fresh context on switch. Verify local-only content stays local across follow-ups. |
 | 10.15–10.18 | Verify permissions, identity, memory and recovery. Test real multi-turn conversations and compare latency. Simplify workarounds only with regression coverage. |
 
 ### Benchmark cases

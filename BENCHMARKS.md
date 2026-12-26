@@ -65,3 +65,11 @@ The local review was shuffled and model labels hidden. The Codex review was sepa
 Codex tested sums of 255 and 256, catching the exact carry boundary that both larger local models skipped. It also checked the transistor example's operating region. For voice, the three-second wait before the first text deserves a live test. A short local acknowledgment cannot substitute for verified progress.
 
 Before switching defaults, test a real multi-turn conversation, explicit control over which context leaves the Mac, cancellation, and loss of connectivity or quota. Never silently send a local-only request to a cloud provider. Verify edit approvals against actual file changes separately. These synthetic cases cannot establish production reliability.
+
+## Step 10.13 — Multi-turn Codex check
+
+Run `.venv/bin/python check_codex_chat.py --run` to spend up to four turns of Codex usage on a fixed synthetic conversation. This uses the signed-in ChatGPT account and sends the configured Wayne personality including names. It does not import personal memories or resume a project. The first three turns share an ephemeral thread. The fourth requests a long answer and cancels after the server assigns a turn ID.
+
+The live check returned `Kestrel 16` after a correction from 8 bits and confirmed `interrupted` for the final turn. Offline tests cover mismatched turns, failed authentication, timeouts, disconnects, tool events, partial replies and follow-up roles.
+
+The adapter disables several tool features and rejects unexpected activities. An event can arrive after work begins. Neither the successful test nor a read-only sandbox establishes complete tool isolation. Keep this experiment on synthetic inputs until that boundary is enforced.
