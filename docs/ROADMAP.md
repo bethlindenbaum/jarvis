@@ -72,7 +72,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.2 complete.** [Local reader demo](../benchmarks/check_workspace.py) uses a real disposable file. Tests cover denial, changes during reading, link swaps, short reads, size limits, unsupported content and recovery. No chat access or sharing.
 
-**Resume at 13.3.** Design structured model proposals against a disposable workspace. Validate the operation and target locally before a separate user decision. Keep real projects unselected and file contents out of prompts unless separately approved.
+**13.3 complete.** [Structured proposals](../wayne/actions/planner.py) through `/propose` support a single approved read from a disposable Falcon workspace. Model responses are untrusted. Validate the schema and target, keep Codex transmission approval separate from local read approval, and never feed contents back into chat automatically.
+
+**Resume at 13.4.** Design a bounded engineering task against temporary files with independent verification. Establish separate consent for sharing selected contents before any model-assisted review. Keep personal projects and writes disconnected.
 
 | Step | Planned work |
 | --- | --- |

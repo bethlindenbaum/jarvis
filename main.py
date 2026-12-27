@@ -1,5 +1,6 @@
 import asyncio
 import config
+from wayne.actions import planner
 from wayne.actions.history import ActionHistory
 from wayne.actions.terminal import handle_simulation
 from wayne.memory import handoff
@@ -81,6 +82,9 @@ while True:
 
     if not user_input:
         continue
+    if user_input.split()[0].casefold() == "/propose":
+        planner.local(user_input)
+        continue
     if handle_simulation(user_input, action_history):
         continue
 
@@ -159,7 +163,7 @@ while True:
 
     if user_input.startswith("/"):
         print("Unknown command. Available commands are /memory, /memories, "
-              "/summary, /history, /context, /tokens, /handoff, /resume, /simulate, /actions, /provider, /clear and exit.")
+              "/summary, /history, /context, /tokens, /handoff, /resume, /simulate, /propose, /actions, /provider, /clear and exit.")
         continue
 
     # Transcript lookups are read-only, like /history. Quoting a message

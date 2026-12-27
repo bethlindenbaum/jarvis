@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import config
+from wayne.actions import planner
 from wayne.actions.history import ActionHistory
 from wayne.actions.terminal import handle_simulation
 from wayne.memory import handoff
@@ -192,6 +193,28 @@ async def dialogue_loop(connection, action_history=None):
             continue
         if not text:
             continue
+        if text.split()[0].casefold() == "/propose":
+            question = planner.proposal_request(text)
+            if not question:
+                continue
+            if not connection.server:
+                print("Codex paused. Nothing sent.")
+                continue
+            print("Send the request below with Falcon/README.md and Falcon/src/alu.py as choices. No file contents.")
+            print(question)
+            if not confirm("Send this proposal request to Codex?"):
+                print("Nothing sent.")
+                continue
+            pending = None
+            try:
+                suggestion = await interruptible(connection, planner.cloud_message(question))
+            except FAILURES as error:
+                report_failure(error)
+                await connection.close()
+                print("Proposal unavailable. Use /reconnect. Nothing was read.")
+                continue
+            planner.finish(question, suggestion)
+            continue
         if handle_simulation(text, action_history):
             continue
         if text.casefold() == "/resend" and held.text and not connection.server:
@@ -254,7 +277,7 @@ async def dialogue_loop(connection, action_history=None):
                 if not request:
                     continue
             elif text.startswith("/") and command not in ("/memory", "/memories"):
-                print("Use /memories, /simulate, /actions, /share ID question or /provider ollama. No message sent.")
+                print("Use /memories, /simulate, /propose, /actions, /share ID question or /provider ollama. No message sent.")
                 continue
             elif handle_local(text):
                 continue

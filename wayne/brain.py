@@ -79,7 +79,7 @@ _MEMORY_PROVIDER = OllamaProvider(local_only=True)
 
 
 def provider(*, purpose="chat"):
-    if purpose == "memory":
+    if purpose in ("memory", "proposal"):
         return _MEMORY_PROVIDER
     if purpose != "chat":
         raise ModelError(f"Unknown request purpose: {purpose}")

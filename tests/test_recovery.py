@@ -35,6 +35,29 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await dialogue_loop(connection), "exit")
         return connection, output.getvalue()
 
+    async def test_proposal_isolated_from_chat_and_retry(self):
+        proposal = Reply('{"action":"read","target":"Falcon/README.md"}', (1, 1), False)
+        command = "/propose Show me the overview document"
+        conn, out = await self.simulate(
+            ["earlier topic", command, "n", command, "y", "n", command, "y", "y",
+             "/retry", "next"], [OK, proposal, proposal, OK])
+        calls = [call.args[0] for call in conn.ask.await_args_list]
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(out.count("# Falcon"), 1)
+        self.assertNotIn("earlier topic", str(calls[1:3]))
+        self.assertNotIn("# Falcon", str(calls))
+        self.assertNotIn("overview document", str(calls[-1]))
+        self.assertNotIn("Falcon", str(calls[-1]))
+        self.assertIn("No ordinary request", out)
+
+    async def test_proposal_timeout_is_not_replayed(self):
+        conn, out = await self.simulate(
+            ["/propose show me the code", "y", "/retry", "/reconnect", "next"],
+            [TimeoutError(), OK])
+        self.assertEqual(conn.ask.await_count, 2)
+        self.assertNotIn("show me the code", str(conn.ask.await_args))
+        self.assertIn("Nothing was read", out)
+
     async def test_retry_only_when_requested(self):
         conn, out = await self.simulate(
             ["first", "second", "/history", "not sent", "/retry", "/retry", "third"],

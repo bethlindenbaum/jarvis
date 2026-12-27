@@ -35,6 +35,7 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 
 | Command | What it shows or changes |
 | --- | --- |
+| `/propose Show me the addition logic` | Ask the active model to propose one temporary Falcon file |
 | `/simulate read Falcon/src/alu.py` | Preview a fictional file read locally in either chat mode |
 | `/actions` | Review the last 50 simulation decisions and outcomes in this session |
 | `/actions clear` | Forget the local simulation history |
@@ -50,6 +51,12 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 | `exit` | Attempts to summarize the conversation and closes Wayne |
 
 Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/python -m wayne.memory.database --help` for manual memory management.
+
+## Ask Wayne to propose a temporary file
+
+In Wayne, try `/propose Show me the file with the addition logic` or `/propose Show me the project overview document`. This is a standalone demo. It supplies the current request and two sample filenames to the selected model, without prior messages, handoffs or saved memories. Ollama uses the installed local chat model. In Codex mode review the request before sending it to OpenAI with the standard configured names and instructions. Use synthetic requests only.
+
+Wayne checks the proposed operation and exact target, creates the sample files in a temporary folder, then asks separately before reading one file. Check the proposed target, since a model can misinterpret your intent. Enter `y` to read once or press Enter to cancel. The folder is removed afterward. The terminal displays verified text locally. The proposal and contents stay outside chat, retries, recaps and the simulation-only `/actions` log.
 
 ## Try a real read in a temporary folder
 
