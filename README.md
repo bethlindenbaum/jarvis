@@ -12,6 +12,7 @@ Run commands from the project root. Start Wayne with `python3 main.py`. Edit `co
 | --- | --- |
 | [wayne/](wayne/) | Model interface in `brain.py`, Codex integration in `providers/`, and local storage and conversation history in `memory/` |
 | [wayne/actions/](wayne/actions/) | Simulated action registry, proposals and single-use decisions |
+| [wayne/routing/](wayne/routing/) | Preferences and provider inventory for future automatic selection |
 | [tests/](tests/) | Automated tests |
 | [benchmarks/](benchmarks/) | Model comparisons, chat evaluations and integration checks |
 | [docs/](docs/) | Architecture, roadmap, experiments and future ideas |
@@ -58,6 +59,10 @@ Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/pyt
 Enter `/review falcon` in either chat mode. This exercise creates a separate temporary copy with a deliberate bug. It accepts no custom file paths. First approve reading the disposable file, then review the exact source and task and decide whether to send them once to the active provider. In Codex mode the usual names and chat instructions accompany the request to OpenAI and the sample uses your allowance. Press Enter to decline either step.
 
 Wayne asks for the current carry threshold and a replacement comparison. A local checker evaluates the comparison against all 65,536 unsigned byte pairs using division and remainder as the reference. It supports only the fixed adder template and a restricted comparison syntax. It never runs model-generated code or applies edits. Reviews stay outside chat history, recaps, model retries and the simulation log. The provider may retain requests and the terminal displays the preview.
+
+## Check provider setup
+
+Run `.venv/bin/python -m wayne.routing.registry` from the project root. It checks the local Ollama model list and Codex prerequisites without sending a prompt, starting Codex or switching providers. “Configured, connection unverified” means the CLI and a nonempty starter file exist. The model, sign-in, remaining allowance and connection are unverified until checked separately. Use `/provider` inside Wayne to see the active chat provider.
 
 ## Ask Wayne to propose a temporary file
 

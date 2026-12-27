@@ -80,7 +80,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.5.1 complete.** Beth's [routing preferences](../config.py) are recorded and validated. They do not change live dispatch, grant permissions or enable cloud sharing. See [routing decisions](ARCHITECTURE.md#routing-preferences).
 
-**Resume at 13.5.2.** Define provider capabilities, availability and limits without sending user messages. Follow with privacy and eligibility checks (13.5.3), contextual suggestions (13.5.4), classifier evaluation (13.5.5), diagnostics (13.5.6), observation-only testing (13.5.7), opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
+**13.5.2 complete.** The [provider registry](../wayne/routing/registry.py) describes current text capabilities, preferred tasks and adapter limits. On-demand checks distinguish a local model installation from a configured, connected or paused Codex session. Live dispatch remains manual.
+
+**Resume at 13.5.3.** Apply privacy and eligibility rules before suggesting a provider. Require verified local transport for private work, preserve manual overrides and exclude unapproved context from cloud requests. Follow with contextual suggestions (13.5.4), classifier evaluation (13.5.5), diagnostics (13.5.6), observation-only testing (13.5.7), opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
 
 | Step | Planned work |
 | --- | --- |

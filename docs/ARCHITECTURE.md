@@ -131,3 +131,11 @@ Step 13.5.1 records Beth's choices for future opt-in automation in `config.ROUTI
 6. When Codex is unavailable, allow local fallback for simple new tasks. Ask before downgrading complex work. Never silently replay failed or consequential requests.
 7. Allow escalation on evidence such as failed independent verification only within privacy, usage and approval constraints. Never reuse a one-time share.
 8. Adapt to remaining allowance when reliable information exists. Otherwise conserve moderately. No allowance detector is connected yet.
+
+### Provider inventory
+
+The [registry](../wayne/routing/registry.py) separates passive capabilities from a point-in-time availability check. Preferred tasks reflect Beth's routing choices and previous evaluations. They do not exclude either provider from answering other questions. The registry cannot send prompts or grant tool permissions. Memory operations and deterministic local tools are separate from chat providers.
+
+- Ollama describes the configured chat model on the verified loopback endpoint. Its budget is measured in tokens. The installed check rejects cloud aliases and does not test inference. The ordinary chat SDK can use environment-specific endpoints, so private routing must explicitly use the verified transport.
+- Codex describes Wayne's text-only adapter. The byte limit is for serialized dialogue and the pair limit is for recent history. Neither measures the model context window or subscription quota. Checking local prerequisites never resumes the starter. Only an existing prepared connection supplies a model name and connected status. A paused connection is never silently reopened.
+- Both can suggest and review the Falcon demo under separate consent. Neither gains direct project, desktop or shell access. Availability is not authorization.
