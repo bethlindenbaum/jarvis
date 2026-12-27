@@ -44,7 +44,24 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **11.8 complete.** [Interruption tests](BENCHMARKS.md) cover review and optional submission of a held question on both providers. Step 11 keeps provider choice manual and handoffs explicit. The conservative stop can interrupt an unrelated detour. Collect Beth's feedback before further voice or routing changes.
 
-**Resume at 12.1.** Define a proposed action, its exact target, permission scope and outcome. Start with simulated actions and tests for denial, changed targets and single-use approvals before connecting real tools.
+## Step 12 · Actions and permissions
+
+**12.1 complete.** [Action proposals](../wayne/actions/proposal.py) model a single read of a fictional project file. A decision applies to the exact proposal in the current simulation once. Denial, replacement and reuse cannot authorize an action. [Tests](../tests/test_actions.py) run with `python3 -m unittest tests.test_actions`. No real files are opened, and neither model can submit an approval.
+
+**Resume at 12.2.** Build a registry of supported simulated actions with explicit permissions and outcome checks. Reject unknown actions before any execution. Keep real tools disconnected.
+
+## Step 13 · Codex integration and automatic provider switching
+
+| Step | Planned work |
+| --- | --- |
+| 13.1–13.4 | Integrate Codex with scoped engineering tasks, action approvals and verification. |
+| 13.5 | Add opt-in automatic provider switching. Evaluate each turn in context, including technical follow-ups and topic changes. Preserve manual selection and a local-only mode. |
+| 13.6 | Transfer only authorized context across providers. Preserve corrections and test continuity. Keep one-time shares isolated. |
+| 13.7 | Handle availability, usage limits and fallback. Never silently send private local requests to the cloud or replay a failed request. |
+| 13.8 | Compare quality, continuity, privacy, latency and Codex usage with the Step 11.5 baselines before enabling automatic routing in normal use. |
+
+Provider selection grants no action permissions. Keep switching manual until routing and context sharing pass the evaluation.
+
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 
@@ -67,7 +84,7 @@ Codex chat remains text-only and uses an experimental sampling endpoint plus a l
 
 | Steps | Goal |
 | --- | --- |
-| 11–13 | Natural conversation and teaching, shared actions and permissions, Codex integration |
+| 11–13 | Natural conversation and teaching, shared actions and permissions, Codex integration and automatic provider switching |
 | 14–17 | macOS window management, speech, live research and interruptible conversation |
 | 18–21 | Project-specific memory, background work, screen awareness and dashboard |
 | 22–26 | Gesture input, interactive diagrams, CAD, hardware control and proactive assistance |
