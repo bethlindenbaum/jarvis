@@ -123,7 +123,7 @@ The preview binds file identity and metadata, not a frozen snapshot of the conte
 
 Step 13.5.1 records Beth's choices for future opt-in automation in `config.ROUTING`. Manual provider selection and all current consent prompts remain in effect.
 
-1. Prioritize reasoning quality for substantive tasks. Use deterministic local operations when appropriate.
+1. Prioritize reasoning quality for substantive tasks. When quality is ambiguous, prefer eligible Codex. A simple greeting alone should not pin later work to Ollama. This preference never resolves privacy uncertainty in favor of sharing. Use deterministic local operations when appropriate.
 2. Prefer Ollama for simple exchanges and Codex for nuanced or emotionally complex conversation.
 3. In authorized auto mode allow ordinary cloud chat without asking each turn. Keep private and uncertain inputs local until permitted.
 4. Include persona, names and relevant turns from authorized conversation only. Ask separately for saved preferences, project descriptions and summaries by default. Files and screen contents need explicit approval. Camera and microphone need separate permissions. Never automatically share credentials. Unknown categories stay local.

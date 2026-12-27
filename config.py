@@ -26,6 +26,7 @@ CODEX_DIALOGUE_BYTES = 24 * 1024
 # Step 13.5.1: future auto mode only. Provider selection is still manual.
 ROUTING = RoutingPreferences(
     priority="intelligence",
+    ambiguous_provider="codex",  # Quality tie-breaker only after privacy checks.
     casual_chat="local_except_nuanced",
     cloud_chat="ordinary_only",
     saved_preferences="ask",

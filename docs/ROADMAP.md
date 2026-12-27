@@ -86,7 +86,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.5.4 complete.** [Per-turn ranking](../wayne/routing/ranking.py) uses eligibility, preferences and the last completed turn's task and provider. [Synthetic replay](BENCHMARKS.md#step-1354--context-aware-routing) covers casual openings, topic changes and follow-ups. Suggestions are offline only.
 
-**Resume at 13.5.5.** Compare a local intent classifier with the heuristic baseline on held-out synthetic requests. Include ambiguous follow-ups, detours, safety and latency. Keep privacy and eligibility independent of model output. Follow with diagnostics (13.5.6), observation-only testing (13.5.7), opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
+**13.5.5 complete.** [Intent comparison](BENCHMARKS.md#step-1355--intent-classifier-comparison) favors keeping the local classifier experimental. Use the rules for observation. Beth prefers eligible Codex when quality is uncertain. Privacy, explicit overrides and recognized follow-ups still take precedence.
+
+**Resume at 13.5.6.** Explain routing suggestions, eligibility exclusions, uncertainty and handoff needs without exposing raw conversation text or changing live dispatch. Follow with observation-only testing (13.5.7), opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
 
 | Step | Planned work |
 | --- | --- |

@@ -5,6 +5,7 @@ from typing import Literal, get_args
 
 @dataclass(frozen=True, slots=True)
 class RoutingPreferences:
+    ambiguous_provider: Literal["codex", "ollama"]
     priority: Literal["intelligence", "balanced", "efficiency", "privacy"]
     casual_chat: Literal["local", "codex", "local_except_nuanced"]
     cloud_chat: Literal["ask_each", "ask_session", "ordinary_only", "never"]

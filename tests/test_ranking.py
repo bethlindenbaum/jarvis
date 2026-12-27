@@ -79,6 +79,22 @@ class RankingTests(TestCase):
         self.assertEqual(self.route("hi").provider, "ollama")
         self.assertIsNone(self.route("Teach me recursion").provider)
 
+    def test_ambiguity_favors_codex_only_when_eligible(self):
+        casual = Turn("ollama", Task.SIMPLE)
+        text = "Actually, can we do better?"
+        self.prefs = replace(self.prefs, ambiguous_provider="codex")
+        result = self.route(text, casual)
+        self.assertEqual(result.provider, "codex")
+        self.assertEqual(result.reason, "quality tie-breaker")
+        self.assertEqual(self.route(text, casual, override="ollama").provider, "ollama")
+        self.assertEqual(self.route(text, casual, scope=Scope.PRIVATE).provider, "ollama")
+        self.assertEqual(self.route(text, casual, scope=Scope.UNKNOWN).provider, "ollama")
+        self.assertIsNone(self.route(text, casual, context=frozenset({"file_contents"})).provider)
+        self.ready["codex"] = replace(self.ready["codex"], status=Status.PAUSED)
+        self.assertEqual(self.route(text, casual).reason, "ask before fallback")
+        self.prefs = replace(self.prefs, ambiguous_provider="ollama")
+        self.assertEqual(self.route(text, casual).provider, "ollama")
+
     def test_ranking_does_not_call_models_or_retain_text(self):
         with patch("wayne.brain.generate") as model, patch("httpx.get") as probe:
             result = self.route("Explain my private-example-42", scope=Scope.PRIVATE)

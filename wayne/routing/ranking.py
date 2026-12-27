@@ -64,8 +64,8 @@ def _classify(text, previous):
         task = Task.TECHNICAL
     else:
         task = Task.GENERAL
-    if previous and not reset:
-        # A substantive new request can escalate after a casual opening.
+    if previous and not reset and previous.task is not Task.SIMPLE:
+        # A casual opener alone is too weak to establish a follow-up topic.
         if task is Task.GENERAL and _FOLLOW.search(text):
             return previous.task, True
         if previous.task in (Task.TECHNICAL, Task.TEACHING):
@@ -90,7 +90,11 @@ def suggest(text: str, request: Request, providers: Mapping[str, Provider],
     if request.override:
         return Suggestion(request.override, task, "manual selection", eligible)
 
-    if task in (Task.SIMPLE, Task.NUANCED) and preferences.casual_chat != "local_except_nuanced":
+    if task is Task.GENERAL and preferences.priority == "intelligence":
+        preferred = preferences.ambiguous_provider
+        if preferred in choices:
+            return Suggestion(preferred, task, "quality tie-breaker", eligible)
+    elif task in (Task.SIMPLE, Task.NUANCED) and preferences.casual_chat != "local_except_nuanced":
         preferred = "ollama" if preferences.casual_chat == "local" else "codex"
     elif task not in (Task.SIMPLE, Task.NUANCED) and (
             preferences.priority in ("privacy", "efficiency") or

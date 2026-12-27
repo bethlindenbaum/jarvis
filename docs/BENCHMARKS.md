@@ -236,3 +236,19 @@ Run `.venv/bin/python -m benchmarks.check_routing` to replay one pass of the bas
 With Beth's initial preferences the 31 turns produced 8 Ollama and 23 Codex suggestions. Twelve continued the previous topic. The CPU and robot dialogues moved from Ollama to Codex at the technical turn. The adder follow-up “why?” stayed with Codex. These are routing counts, not accuracy, cost or answer-quality measurements. Step 11.5 used repeated trials and whole-conversation choices, so its totals are not directly comparable.
 
 Only the last completed provider and task label are available to this baseline. Keywords can miss implicit references, and returning to a subject after a detour does not restore the earlier context. A recognized follow-up whose previous provider is ineligible pauses for a handoff. No automatic switching or context transfer is connected.
+
+## Step 13.5.5 · Intent classifier comparison
+
+December 27, 2026. Run `.venv/bin/python -m benchmarks.check_intent` for the rules. Add `--ollama` for the installed local model and `--holdout` for the second set. Only fixed synthetic inputs and previous task labels go to Ollama. Both providers are assumed eligible. No Codex requests, live selection or context transfer occur.
+
+| Set | Method | Expected destinations matched | Median decision time |
+| --- | --- | ---: | ---: |
+| Initial 24 | Original rules before adjustment | 17/24 | 0.007 ms |
+| Initial 24 | Revised rules | 20/24 | 0.007 ms |
+| Initial 24 | Qwen 3 4B Instruct | 20/24 | 242 ms |
+| Separate 12 | Revised rules | 11/12 | 0.010 ms |
+| Separate 12 | Qwen 3 4B Instruct | 9/12 | 250 ms |
+
+One run per set and method. The first set informed a change to casual follow-ups. The second set was written after that change. Expected choices reflect Beth's preferences. Simple chat maps to Ollama, clear continuations to the prior provider, and substantive or ambiguous tasks to Codex. Invalid model replies count as misses (one on the initial set, two on the second). Timings include loopback model checks and generation. The original rules are available at commit eff7089.
+
+Keep the rules for observation. The revised rules' only second-set miss sent a greeting toward Codex. A correct destination does not imply correct intent or context handling. Neither answer quality nor actual subscription use was measured. These small scripted sets cannot establish production accuracy.
