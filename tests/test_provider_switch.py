@@ -110,6 +110,19 @@ class SwitchingTests(unittest.TestCase):
         self.assertNotIn("Falcon/", str(calls))
         self.assertNotIn("def add8", str(calls))
 
+    def test_action_history_is_session_local_across_provider_changes(self):
+        state, out, calls = self.run_chat([
+            "/simulate read Private/one", "n", "/clear", "/provider codex", "y",
+            "/actions", "/simulate read Private/two", "y", "hello",
+            "/provider ollama", "/actions", "exit"])
+        self.assertEqual(out.count("read Private/one | declined"), 2)
+        self.assertEqual(out.count("read Private/two | approved"), 1)
+        for fragment in ("Private/", "/actions", "declined | denied"):
+            self.assertNotIn(fragment, str(calls))
+            self.assertNotIn(fragment, str(state["messages"]))
+        _, fresh, _ = self.run_chat(["/actions", "exit"])
+        self.assertIn("No simulated actions", fresh)
+
     def test_switch_clear_and_return(self):
         state, out, calls = self.run_chat([
             "private local text", "/provider codex", "yes", "/provider", "/memories",

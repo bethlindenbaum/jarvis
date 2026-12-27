@@ -60,7 +60,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **12.7 complete.** [Approval stress tests](../tests/test_action_stress.py) cover 1,000 mixed events across three sessions, eight concurrent decisions on one preview and a changed target on the same object. The simulation locks pending decisions and dispatches only the recorded target. Terminal tests cover 20 provider round trips with cancellation, denial and conversational agreement. All providers were simulated.
 
-**Resume at 12.8.** Design action history for simulated requests. Define what to record and how long to keep it before introducing persistence. Keep file contents, raw errors and approval credentials out of history.
+**12.8 complete.** [Simulation history](../wayne/actions/history.py) keeps up to 50 terminal decisions in memory per session. Use `/actions` to review and `/actions clear` to discard. Entries stay outside chat, model requests and SQLite.
+
+**Resume at 12.9.** Test conversational requests for simulated actions. Keep proposals separate from approvals and require the existing terminal confirmation. No real tools or automatic sharing of history.
 
 ## Step 13 · Codex integration and automatic provider switching
 

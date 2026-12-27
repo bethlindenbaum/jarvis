@@ -1,10 +1,13 @@
 """Local terminal approval for one simulated read. Never call a model."""
+from .history import ActionHistory, Response
 from .permissions import Decision
 from .proposal import Outcome, Simulation
 from .registry import Operation
 
 
-def handle_simulation(text: str) -> bool:
+def handle_simulation(text: str, history: ActionHistory | None = None) -> bool:
+    if history is not None and history.command(text):
+        return True
     parts = text.split(maxsplit=2)
     if not parts or parts[0].casefold() != "/simulate":
         return False
@@ -19,6 +22,7 @@ def handle_simulation(text: str) -> bool:
         print(f"Simulation rejected. {error}.")
         return True
 
+    operation, target = proposal.operation, proposal.target
     print("\nSimulation only. No file will be opened.")
     print(f"Action:     {proposal.permission.value}")
     print(f"Target:     {proposal.target}")
@@ -28,9 +32,13 @@ def handle_simulation(text: str) -> bool:
         answer = input("Allow this simulation? [y/N] ").strip().casefold()
     except (KeyboardInterrupt, EOFError):
         print()
-        answer = ""
-    decision = Decision.APPROVE_ONCE if answer in ("y", "yes") else Decision.DENY
+        response = Response.CANCELLED
+    else:
+        response = Response.APPROVED if answer in ("y", "yes") else Response.DECLINED
+    decision = Decision.APPROVE_ONCE if response is Response.APPROVED else Decision.DENY
     result = session.decide(proposal, decision=decision)
+    if history is not None:
+        history.record(operation, target, response, result.outcome)
     print({
         Outcome.DENIED: "Simulation cancelled.",
         Outcome.INVALID: "Proposal changed or expired. Simulation cancelled.",

@@ -36,6 +36,8 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 | Command | What it shows or changes |
 | --- | --- |
 | `/simulate read Falcon/src/alu.py` | Preview a fictional file read locally in either chat mode |
+| `/actions` | Review the last 50 simulation decisions and outcomes in this session |
+| `/actions clear` | Forget the local simulation history |
 | `/provider` | Active chat provider and model |
 | `/provider codex` | Confirm a fresh text-only Codex chat |
 | `/provider ollama` | Return to a fresh local chat |
@@ -56,6 +58,10 @@ Enter `/simulate read Falcon/src/alu.py` in Wayne. The fictional project has two
 If the simulated read fails or its result cannot be verified, Wayne withholds the contents. Run the command again and approve a fresh request to retry.
 
 The command runs locally in either provider mode. It never opens the named file or sends the preview or decision to a model. Use the exact slash command. Ordinary chat is still handled by the selected provider.
+
+### Review simulated actions
+
+Use `/actions` in either chat mode. Each entry shows local time, operation, exact target, decision and outcome. Only requests that reached the approval prompt appear. The history omits file contents, raw answers and error details. It stays in memory across provider switches and `/clear`. Exit Wayne or use `/actions clear` to discard it. Clearing does not erase text already printed in the terminal.
 
 ## Continue after a switch or restart
 

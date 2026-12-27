@@ -1,5 +1,6 @@
 import asyncio
 import config
+from wayne.actions.history import ActionHistory
 from wayne.actions.terminal import handle_simulation
 from wayne.memory import handoff
 import re
@@ -49,6 +50,8 @@ def confirm_change(key, old, new):
     return answer.strip().casefold() in {"y", "yes"}
 
 
+action_history = ActionHistory()
+
 # Initialize conversation history
 messages = [
     {"role": "system", "content": SYSTEM_PROMPT}
@@ -78,7 +81,7 @@ while True:
 
     if not user_input:
         continue
-    if handle_simulation(user_input):
+    if handle_simulation(user_input, action_history):
         continue
 
     user_input = held.resolve(user_input, "Ollama", note)
@@ -127,7 +130,7 @@ while True:
     if command == "/provider codex":
         from wayne.providers.codex_chat import chat
         try:
-            outcome = asyncio.run(chat())
+            outcome = asyncio.run(chat(action_history))
         except (KeyboardInterrupt, EOFError):
             print("Codex interrupted.")
             outcome = "local"
@@ -156,7 +159,7 @@ while True:
 
     if user_input.startswith("/"):
         print("Unknown command. Available commands are /memory, /memories, "
-              "/summary, /history, /context, /tokens, /handoff, /resume, /simulate, /provider, /clear and exit.")
+              "/summary, /history, /context, /tokens, /handoff, /resume, /simulate, /actions, /provider, /clear and exit.")
         continue
 
     # Transcript lookups are read-only, like /history. Quoting a message
