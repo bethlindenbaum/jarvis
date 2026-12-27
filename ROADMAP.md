@@ -40,7 +40,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **11.6 complete.** [Handoff tests](BENCHMARKS.md) checked both directions, scope of approval, detours and corrections. Explicit notes preserve the subject. A chat-only correction can expire before the loaded note.
 
-**Resume at 11.7.** Design and test a safeguard against outdated handoffs when history is trimmed. Keep approval explicit, avoid silently rewriting notes and preserve manual switching. Test the 5 V to 9 V case before and after.
+**11.7 complete.** Both providers unload the active handoff and stop before a request would omit an exchange since approval. [Boundary tests](BENCHMARKS.md) cover corrections, declined reloads, byte pressure and local summarization.
+
+**Resume at 11.8.** Evaluate the interruption in longer synthetic conversations. Consider how to preserve the pending question for explicit resubmission without automatic sharing or saving. Review the Step 11 experience before moving to actions.
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 

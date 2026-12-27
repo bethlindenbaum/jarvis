@@ -196,6 +196,53 @@ class SwitchingTests(unittest.TestCase):
         self.assertNotIn("5 V", prompts[-1])
         self.assertNotIn("Correction.", prompts[-1])
 
+    def test_stale_note_pauses_before_sending_and_keeps_saved_copy(self):
+        _, out, calls = self.run_chat([
+            "/handoff Supply is 5 V", "y", "/provider codex", "y", "/resume", "y",
+            "Correction. Supply is 9 V",
+            *(f"detour {i}" for i in range(config.CODEX_HISTORY_PAIRS)),
+            "Back to the supply. Which voltage?", "continue without note", "exit"])
+        prompts = [c.kwargs["prompt"] for c in calls if c.args[0] == "thread/sample"]
+        self.assertIn("9 V", prompts[-2])
+        self.assertNotIn("Which voltage?", str(calls))
+        self.assertIn("continue without note", prompts[-1])
+        self.assertNotIn("5 V", prompts[-1])
+        self.assertIn("Handoff unloaded", out)
+        _, preview, _ = self.run_chat(["/resume", "n", "exit"])
+        self.assertIn("Saved handoff: Supply is 5 V", preview)
+
+    def test_declined_resume_does_not_extend_handoff(self):
+        with patch.object(config, "CODEX_HISTORY_PAIRS", 1):
+            _, out, calls = self.run_chat([
+                "/handoff Old value", "y", "/provider codex", "y", "/resume", "y",
+                "A correction", "/resume", "n", "detour", "blocked question", "exit"])
+        self.assertIn("Handoff unloaded", out)
+        self.assertNotIn("blocked question", str(calls))
+
+    def test_byte_pressure_expires_note_before_pair_limit(self):
+        with patch.object(config, "CODEX_DIALOGUE_BYTES", 600):
+            _, out, calls = self.run_chat([
+                "/handoff Original supply", "y", "/provider codex", "y", "/resume", "y",
+                "Correction " + "x" * 200, "Long question " + "y" * 200, "exit"])
+        self.assertIn("Handoff unloaded", out)
+        self.assertIn("Correction", str(calls))
+        self.assertNotIn("Long question", str(calls))
+
+    def test_local_pause_then_refresh(self):
+        # First three requests fit. The fourth needs to summarize the correction.
+        with patch("memory.select_window", side_effect=[0, 0, 0, 1, 1, 0]), \
+                patch("memory.update_summary", return_value="") as update:
+            state, out, _ = self.run_chat([
+                "/handoff Supply is 5 V", "y", "/resume", "y",
+                "Correction. Supply is 9 V", "first detour", "second detour",
+                "blocked question", "/handoff Supply is 9 V", "y", "/resume", "y",
+                "Which voltage?", "exit"])
+        self.assertEqual(update.call_count, 4)
+        self.assertIn("Handoff unloaded", out)
+        self.assertNotIn("blocked question", str(state["messages"]))
+        self.assertNotIn("5 V", str(state["last_context"]))
+        self.assertIn("9 V", state["last_context"][-1]["content"])
+
     def test_bounded_dialogue_keeps_complete_pairs(self):
         with patch.object(config, "CODEX_HISTORY_PAIRS", 1):
             _, out, calls = self.run_chat(["/provider codex", "y", "old", "new", "latest", "exit"])

@@ -38,11 +38,11 @@ Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/pyt
 
 1. Enter `/handoff` to preview up to three recent user messages, or write a note such as `/handoff Finch uses an 8-bit ALU. Next, test carry.`
 2. Confirm to replace the single handoff in local, unencrypted SQLite. The limit is 800 UTF-8 bytes. The automatic Ollama recap stays separate.
-3. After switching or restarting, enter `/resume` in the provider you want. Review the note before confirming. Codex receives it with each ordinary request until you clear, switch or exit. Those actions unload the note but leave the saved copy available.
+3. After switching or restarting, enter `/resume` in the provider you want. Review the note before confirming. Codex receives it with each ordinary request until you clear, switch, exit or reach the handoff history limit. Those actions unload the note but leave the saved copy available.
 
 Only the note carries over. The preview excludes assistant replies and Codex-mode local lookups and one-time shares. Local Ollama messages can contain personal details, so review the preview carefully. A declined save or resume leaves the prior state unchanged.
 
-If a decision changes, write a self-contained replacement such as `/handoff Finch now uses a 9 V supply. Voltage test still pending.` Then run `/resume` and approve it again. Saving alone leaves the old note active. A correction made only in chat can drop out of context while the original note remains.
+If a decision changes, write a self-contained replacement such as `/handoff Finch now uses a 9 V supply. Voltage test still pending.` Then run `/resume` and approve it again. Saving alone leaves the old note active. If either provider would drop an exchange since you loaded the note, Wayne unloads it and stops before sending your question. This can happen even if the exchange was unrelated. Review the note before reloading it, or retype the question with the details you need. Unloading leaves existing chat replies and the saved copy intact.
 
 ## Optional Codex text chat
 

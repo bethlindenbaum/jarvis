@@ -206,3 +206,9 @@ Run `.venv/bin/python -m unittest test_provider_switch`. Five new terminal tests
 - With history reduced to one pair, an explicitly replaced and reapproved 9 V note survived after the correction turn expired.
 
 Separate boundary probe using the default 12 pairs and the same simulated terminal: load “Supply is 5 V”, send “Correction. Supply is 9 V”, then 12 numbered detours and “Back to the supply. Which voltage?”. The last detour request still contained both voltages. The final request contained only 5 V. The old note outlasted the correction. No automatic transfer or runtime change was made.
+
+## Step 11.7 · Handoff expiration
+
+The Step 11.6 voltage probe now runs in test_provider_switch.py at the configured history limit. Before the change the final question was sent with only the old note. Now the last submitted request still includes the correction. Wayne stops before submitting the next question, unloads the active note and leaves the saved copy intact. A subsequent request omits the note. Declining a reload does not reset the limit.
+
+The same safeguard runs before local summarization and when the Codex byte budget fills early. Trimming exchanges from before approval is allowed. These tests use simulated providers and inspect requests, not answer quality. The safeguard does not detect semantic corrections, erase older model replies or validate a note the user approves again.

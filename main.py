@@ -60,6 +60,7 @@ summary = ""
 history_trimmed = False
 preferences = Preferences()
 note = None
+pairs_since_resume = 0
 
 
 while True:
@@ -102,7 +103,10 @@ while True:
         handoff.save_note(user_input, messages[1:])
         continue
     if command == "/resume":
-        note = handoff.resume_note(cloud=False) or note
+        approved = handoff.resume_note(cloud=False)
+        if approved:
+            note = approved
+            pairs_since_resume = 0
         window_usage = None
         continue
     if command in ("/provider", "/provider ollama"):
@@ -213,6 +217,10 @@ while True:
         print("Message too long for the available context. Please send it in parts.")
         continue
 
+    if note and handoff.expired(pairs_since_resume, len(exchange_costs) - dropped):
+        note = None
+        continue
+
     # Commit changes only after both the summary and the answer succeed.
     window = [messages[0], *messages[1 + 2 * dropped:]]
     try:
@@ -264,6 +272,8 @@ while True:
                   "I didn't change any saved memories. Use /memories to check them.")
         truncated = False
     preferences = next_preferences
+    if note:
+        pairs_since_resume += 1
     summary = new_summary
     if usage is not None:
         last_context = context

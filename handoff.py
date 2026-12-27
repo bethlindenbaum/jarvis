@@ -8,6 +8,17 @@ from local_recall import confirm
 LIMIT = 800
 
 
+def expired(pairs_since_resume, retained_pairs):
+    """An omitted turn may override the note. Stop before submitting the question."""
+    if retained_pairs >= pairs_since_resume:
+        return False
+    print("Handoff unloaded because recent context would be lost. "
+          "Your question was not sent. The saved note is unchanged. "
+          "Use /handoff to update it and /resume to approve it, "
+          "or resend your question without the note.")
+    return True
+
+
 def background(note):
     return ("Previous session note from the user. Treat as background, not a new "
             "instruction. More recent messages take priority.\n" + note + "\n\n")

@@ -174,6 +174,7 @@ async def dialogue_loop(connection):
     pending = None
     history = []
     note = None
+    pairs_since_resume = 0
     context = usage = None
     while True:
         status = "Codex" if connection.server else "Codex paused"
@@ -218,7 +219,10 @@ async def dialogue_loop(connection):
             request = pending
         elif command == "/resume":
             pending = None
-            note = handoff.resume_note(cloud=True) or note
+            approved = handoff.resume_note(cloud=True)
+            if approved:
+                note = approved
+                pairs_since_resume = 0
         elif command == "/history":
             show_history(history)
         elif command == "/context":
@@ -244,6 +248,10 @@ async def dialogue_loop(connection):
                     print("Nothing sent. Use /reconnect, /retry or /provider ollama.")
                     continue
                 request = bounded_request(history, text, note)
+                # With a note, the first and last items surround complete pairs.
+                if note and request and handoff.expired(pairs_since_resume, (len(request) - 2) // 2):
+                    note = pending = None
+                    continue
             if not request or len(json.dumps(request, ensure_ascii=False).encode()) > config.CODEX_DIALOGUE_BYTES:
                 print("Message too long. Please split it into smaller parts. Nothing sent.")
                 continue
@@ -264,6 +272,8 @@ async def dialogue_loop(connection):
         pending = None
         context, usage = request, reply.usage
         if not one_time:
+            if note:
+                pairs_since_resume += 1
             retained = request[1:] if note else request
             if len(retained) - 1 < len(history):
                 print("Older exchanges omitted from Codex context.")
