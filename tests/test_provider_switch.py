@@ -53,6 +53,29 @@ class SwitchingTests(unittest.TestCase):
             state = runpy.run_path(str(Path(__file__).resolve().parents[1] / "main.py"))
         return state, out.getvalue(), server.call.call_args_list
 
+    def test_observation_compares_without_switching_or_replaying(self):
+        state, out, calls = self.run_chat([
+            "hello", "/routing observe on", "Any thoughts?", "/routing observe status",
+            "Why?", "/clear", "Why?", "/provider codex", "y", "hi",
+            "/memories", "/provider ollama", "hello", "/routing observe off", "hello", "exit"])
+        self.assertEqual(out.count("[Preview:"), 5)
+        self.assertEqual(out.count("[Preview: Codex | Actual: Ollama]"), 2)
+        self.assertIn("[Preview: Ollama | Actual: Ollama] Keep this follow-up", out)
+        self.assertIn("[Preview: Ollama | Actual: Codex]", out)
+        self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
+        for marker in ("[Preview:", "/routing", "Any thoughts?"):
+            self.assertNotIn(marker, str(calls))
+            self.assertNotIn(marker, str(state["messages"]))
+        self.assertIsNone(state["observer"].previous)
+
+    def test_observation_does_not_echo_or_retain_input(self):
+        state, out, calls = self.run_chat([
+            "/routing observe typo", "hello", "/routing observe on",
+            "private-marker", "exit"])
+        self.assertFalse(calls)
+        self.assertEqual(out.count("[Preview:"), 1)
+        self.assertNotIn("private-marker", out + repr(state["observer"]))
+
     def test_simulation_is_local_in_both_modes(self):
         state, out, calls = self.run_chat([
             "/simulate read Falcon/README.md", "y", "/history", "/provider codex", "y",

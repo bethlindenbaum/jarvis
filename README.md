@@ -41,6 +41,7 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 | `/simulate read Falcon/src/alu.py` | Preview a fictional file read locally in either chat mode |
 | `/actions` | Review the last 50 simulation decisions and outcomes in this session |
 | `/actions clear` | Forget the local simulation history |
+| `/routing observe on`, `off`, `status` | Compare recommendations with actual replies for this session |
 | `/routing demo` | Explain five offline routing examples |
 | `/routing test <message>` | Preview a standalone ordinary request |
 | `/routing private <message>` | Preview a standalone local-only request |
@@ -64,6 +65,10 @@ Enter `/review falcon` in either chat mode. This exercise creates a separate tem
 Wayne asks for the current carry threshold and a replacement comparison. A local checker evaluates the comparison against all 65,536 unsigned byte pairs using division and remainder as the reference. It supports only the fixed adder template and a restricted comparison syntax. It never runs model-generated code or applies edits. Reviews stay outside chat history, recaps, model retries and the simulation log. The provider may retain requests and the terminal displays the preview.
 
 ## Preview routing decisions
+
+Observation starts off. Enter `/routing observe on`, then try `hello`, `Any thoughts?` and `Why?`. After each ordinary reply, Wayne shows the suggested provider and the one that answered. Uncertain choices favor eligible Codex. Recognized follow-ups favor whoever actually answered. The preview assumes both providers are ready and ordinary cloud chat is allowed. It cannot authorize a transfer or check live availability.
+
+The comparison runs locally on the current message and remembers only the last observed task and actual provider. It skips commands, retries, one-time shares and turns with added memory or handoff notes. Clearing chat or switching providers resets follow-up tracking. Use `/routing observe off` to stop and discard that metadata. Normal chat history and saving behavior stay unchanged.
 
 Try `/routing test Any thoughts?` and `/routing private Any thoughts?` in Wayne. The preview assumes both providers are ready. Test mode assumes ordinary chat with cloud enabled and private mode excludes cloud processing. These labels apply only to the example. They do not change your privacy settings or active provider. Neither command includes previous turns. Use `/routing demo` for fixed follow-up, handoff and file-sharing examples.
 

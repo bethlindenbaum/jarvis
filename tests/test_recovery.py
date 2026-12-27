@@ -35,6 +35,16 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await dialogue_loop(connection), "exit")
         return connection, output.getvalue()
 
+    async def test_observer_skips_failure_retry_and_one_time_share(self):
+        with patch("wayne.providers.codex_chat.approved_request",
+                   return_value=[dict(role="user", content="shared")]):
+            conn, out = await self.simulate(
+                ["/routing observe on", "debug this", "/retry", "/share 1 question", "hi"],
+                [ModelError("failed"), OK, OK, OK])
+        self.assertEqual(conn.ask.await_count, 4)
+        self.assertEqual(out.count("[Preview:"), 1)
+        self.assertIn("[Preview: Ollama | Actual: Codex]", out)
+
     async def test_proposal_isolated_from_chat_and_retry(self):
         proposal = Reply('{"action":"read","target":"Falcon/README.md"}', (1, 1), False)
         command = "/propose Show me the overview document"

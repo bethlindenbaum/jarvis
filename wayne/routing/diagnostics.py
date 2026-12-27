@@ -1,5 +1,5 @@
 """Explicit local previews. Never infer actual consent or read a live transcript."""
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import config
 from .eligibility import Request, Scope
@@ -46,11 +46,53 @@ def explain(result: Suggestion) -> str:
     return "\n".join(lines)
 
 
-def handle_routing(text: str) -> bool:
+def _ready_providers():
+    providers = catalog()
+    return {
+        "ollama": replace(providers["ollama"], status=Status.INSTALLED),
+        "codex": replace(providers["codex"], status=Status.CONNECTED, model="demo"),
+    }
+
+
+@dataclass(slots=True)
+class Observer:
+    """Session-only comparison. Store only the last actual provider and task."""
+    enabled: bool = False
+    previous: Turn | None = None
+
+    def reset(self):
+        self.previous = None
+
+    def completed(self, text: str, actual: str):
+        if not self.enabled:
+            return
+        request = Request(scope=Scope.ORDINARY, cloud_chat_enabled=True)
+        result = suggest(text, request, _ready_providers(), config.ROUTING,
+                         previous=self.previous)
+        self.previous = Turn(actual, result.task) if result.task else None
+        print(f"[Preview: {_NAMES.get(result.provider, 'None')} | Actual: {_NAMES[actual]}] "
+              f"{_REASONS.get(result.reason, 'Unknown decision.')}")
+
+
+def handle_routing(text: str, observer: Observer | None = None) -> bool:
     parts = text.split(maxsplit=2)
     if not parts or parts[0].casefold() != "/routing":
         return False
     mode = parts[1].casefold() if len(parts) > 1 else ""
+    if mode == "observe" and observer is not None:
+        option = parts[2].casefold() if len(parts) == 3 else "status"
+        if option in ("on", "off"):
+            observer.enabled = option == "on"
+            observer.reset()
+        elif option != "status":
+            print("Use /routing observe on, off or status.")
+            return True
+        if observer.enabled:
+            print("Observation on. Preview assumes ordinary cloud-enabled chat and both "
+                  "providers ready. Only your selected provider answers. No extra requests.")
+        else:
+            print("Observation off.")
+        return True
     ordinary = Request(scope=Scope.ORDINARY, cloud_chat_enabled=True)
     private = Request(scope=Scope.PRIVATE)
     if mode == "demo" and len(parts) == 2:
@@ -65,14 +107,10 @@ def handle_routing(text: str) -> bool:
     elif mode in ("test", "private") and len(parts) == 3:
         cases = [("Standalone request", parts[2], private if mode == "private" else ordinary, None)]
     else:
-        print("Use /routing demo, /routing test <message> or /routing private <message>.")
+        print("Use /routing observe on|off|status, /routing demo, /routing test <message> or /routing private <message>.")
         return True
 
-    providers = catalog()
-    ready = {
-        "ollama": replace(providers["ollama"], status=Status.INSTALLED),
-        "codex": replace(providers["codex"], status=Status.CONNECTED, model="demo"),
-    }
+    ready = _ready_providers()
     print("Offline simulation. Both providers assumed ready. Nothing sent or switched.")
     for title, message, request, previous in cases:
         scope = "private" if request.scope is Scope.PRIVATE else "ordinary with cloud chat enabled"

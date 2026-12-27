@@ -1,7 +1,7 @@
 import asyncio
 import config
 from wayne.actions import planner, review
-from wayne.routing.diagnostics import handle_routing
+from wayne.routing.diagnostics import Observer, handle_routing
 from wayne.actions.history import ActionHistory
 from wayne.actions.terminal import handle_simulation
 from wayne.memory import handoff
@@ -71,6 +71,7 @@ note = None
 pairs_since_resume = 0
 
 
+observer = Observer()
 while True:
     try:
         user_input = input("You: ").strip()
@@ -88,7 +89,7 @@ while True:
 
     if not user_input:
         continue
-    if handle_routing(user_input):
+    if handle_routing(user_input, observer):
         continue
     if file_choice is not None:
         choice, file_choice = file_choice, None
@@ -149,7 +150,7 @@ while True:
     if command == "/provider codex":
         from wayne.providers.codex_chat import chat
         try:
-            outcome = asyncio.run(chat(action_history))
+            outcome = asyncio.run(chat(action_history, observer))
         except (KeyboardInterrupt, EOFError):
             print("Codex interrupted.")
             outcome = "local"
@@ -162,6 +163,7 @@ while True:
         command = "/clear"
 
     if command == "/clear":
+        observer.reset()
         # Keep the system prompt and discard all conversation turns.
         held = handoff.HeldQuestion()
         messages = messages[:1]
@@ -331,3 +333,8 @@ while True:
     print(f"{ASSISTANT_NAME}: {answer}")
     if truncated:
         print("Reply reached the token limit. Ask Wayne to continue.")
+
+    if recap_answer or lookup_topic or background:
+        observer.reset()
+    else:
+        observer.completed(user_input, "ollama")

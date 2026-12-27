@@ -90,7 +90,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.5.6 complete.** [Routing diagnostics](../wayne/routing/diagnostics.py) show the suggested provider, task, rationale and eligibility exclusions. Use `/routing demo`, `/routing test <message>` or `/routing private <message>`. These are standalone offline previews using simulated availability.
 
-**Resume at 13.5.7.** Add opt-in observation of real turns without switching, replaying or sending additional requests. Keep diagnostics free of raw messages. Follow with opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
+**13.5.7 complete.** `/routing observe on` compares offline recommendations with the actual provider after ordinary replies. It assumes both providers are ready and ordinary cloud chat is allowed. No switching, replay, additional requests or raw messages in diagnostics.
+
+**Resume at 13.5.8.** Opt-in routing trials, followed by manual overrides (13.5.9) and stress tests (13.5.10).
 
 | Step | Planned work |
 | --- | --- |

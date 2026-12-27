@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 import config
 from wayne.actions import planner, review
-from wayne.routing.diagnostics import handle_routing
+from wayne.routing.diagnostics import Observer, handle_routing
 from wayne.actions.history import ActionHistory
 from wayne.actions.terminal import handle_simulation
 from wayne.memory import handoff
@@ -129,7 +129,7 @@ async def interruptible(connection, request):
         signal.signal(signal.SIGINT, previous)
 
 
-async def chat(action_history):
+async def chat(action_history, observer=None):
     """Return keep, local or exit. Never receive the local conversation."""
     if not STARTER.is_file():
         print("Codex unavailable. No approved starter thread configured.")
@@ -148,7 +148,7 @@ async def chat(action_history):
             print("Still on Ollama. Current chat preserved.")
             return "keep"
         print(f"Codex ({connection.model}) · fresh text-only chat. /provider ollama to return.")
-        return await dialogue_loop(connection, action_history)
+        return await dialogue_loop(connection, action_history, observer)
     finally:
         if connection:
             await connection.close()
@@ -174,7 +174,9 @@ def bounded_request(history, text, note):
     return request
 
 
-async def dialogue_loop(connection, action_history=None):
+async def dialogue_loop(connection, action_history=None, observer=None):
+    observer = observer or Observer()
+    observer.reset()
     if action_history is None:
         action_history = ActionHistory()
     pending = None
@@ -196,7 +198,7 @@ async def dialogue_loop(connection, action_history=None):
             continue
         if not text:
             continue
-        if handle_routing(text):
+        if handle_routing(text, observer):
             continue
         if file_choice is not None:
             choice, file_choice = file_choice, None
@@ -260,6 +262,7 @@ async def dialogue_loop(connection, action_history=None):
         if command in ("/provider", "/provider codex"):
             print(f"{status} ({connection.model}) · text only")
         elif command == "/clear":
+            observer.reset()
             history.clear()
             pending = None
             note = None
@@ -345,3 +348,9 @@ async def dialogue_loop(connection, action_history=None):
                 print("Older exchanges omitted from Codex context.")
             history = retained + [dict(role="assistant", content=reply.text)]
         print(f"{ASSISTANT_NAME}: {reply.text}")
+
+        if not one_time:
+            if note or command == "/retry":
+                observer.reset()
+            else:
+                observer.completed(text, "codex")
