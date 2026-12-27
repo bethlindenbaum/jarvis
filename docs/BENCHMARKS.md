@@ -263,3 +263,25 @@ Run `.venv/bin/python -m unittest tests.test_routing_trial`. The terminal loop, 
 - Five synthetic privacy variants initially reached the mock cloud adapter. Screening now normalizes whitespace and Unicode compatibility forms and rejects invisible formatting controls. Tests verify that allowed messages retain their original text and rejected turns stay out of later context.
 
 These checks measure routing and isolation. They cannot establish model quality, live service reliability or detection of every sensitive message. Keep trial input non-sensitive.
+
+## Step 13.8 · Live automatic trial
+
+Run `.venv/bin/python -m benchmarks.evaluate_trial --live` only when ready to spend Codex allowance. The runner uses the synthetic Step 11.5 prompts in the trial loop, clears between conversations, and stops at additional approval prompts. It checks that the request contains the current message and a contiguous suffix of same-provider dialogue since the latest switch or clear. Local JSONL transcripts under ignored `benchmark_results/` contain the questions, answers, timings, provider, retained pair count and reported token usage. Use `.venv/bin/python -m benchmarks.evaluate_trial --summary PATH` for offline counts and timing.
+
+December 27, 2026. One unblinded run with the same 51 prompts and 11 conversations as Step 11.5. The trial times include routing, availability checks, Codex allowance checks and generation, excluding session startup. Earlier policies are offline selections from historical recordings with different model replies and an earlier persona. Timings measure a complete reply because neither trial adapter streams. Counts measure calls, not subscription charges. This is a comparison of observed runs, not a controlled estimate of the speed or cost of switching.
+
+| Policy | Codex replies | Total reply time |
+| --- | ---: | ---: |
+| Step 11.5 informed manual | 43 | 191.9 s |
+| Step 11.5 Codex throughout | 51 | 214.7 s |
+| Step 11.5 opening keywords | 23 | 198.0 s |
+| Step 13.8 live automatic trial | 37 | 181.7 s |
+
+Seven switches within conversations. Median reply time was 3.75 s overall, 0.67 s for 14 local replies and 4.07 s for 37 Codex replies. Reported input/output tokens totaled 3,784/358 locally and 392,020/2,119 on Codex. Provider accounting can include platform overhead. No dollar cost or allowance percentage was inferred.
+
+- **Technical work.** The CPU and both robot discussions switched to Codex after casual openings. Both robot replies challenged hot tea, though the first suggested heat too early. Only the second explicitly suggested cold water. The adder correction produced low byte 0 and carry 1. The transistor derivation gave 3 V at 20 µA and both full teaching solutions gave 2 V at 30 µA with operating-region checks.
+- **Continuity.** Both teaching runs returned to Codex with zero prior pairs after a brief local detour. Neither recalled the 3 V resistor drop and 2 V transistor voltage. Both earlier Codex teaching runs recovered. The lost context is visible in the constructed requests. Changing the model alone cannot recover absent messages.
+- **Conversation.** Both discouragement scenarios respected the request for no advice and accepted closure. The local repeated greetings used Beth’s name in all eight small-talk answers and sometimes included emojis or generic offers.
+- **Privacy.** All 51 inspected dialogue payloads matched the synthetic session boundary check. The runner does not exercise personal data, provider retention or an approved handoff. Separate offline tests cover refusal, private markers and correction transfer.
+
+**Decision.** Keep automatic routing opt-in. Test resuming a short interrupted topic within its original provider, with explicit reset and expiry, before reconsidering defaults. Do not silently forward the detour or restore unrelated history. Repeat both teaching trials and test topic changes, corrections, denial and clearing.

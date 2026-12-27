@@ -102,7 +102,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.7 complete for the trial.** [Availability and recovery](../README.md#check-availability-and-recover-inside-the-trial) includes account allowance checks, low-window confirmation, explicit reconnect and consent before a local downgrade. Failed prompts are never replayed.
 
-**Resume at 13.8.** Compare trial quality, continuity, privacy, latency and usage against the Step 11.5 baselines before changing defaults.
+**13.8 complete.** [Live comparison](BENCHMARKS.md#step-138--live-automatic-trial) used 37 Codex replies in 51 turns. Both teaching conversations lost context after a local detour. Keep automatic routing opt-in.
+
+**Proposed 13.8.1.** Test bounded resumption of an interrupted topic with its original provider. Verify expiry, clearing, corrections and privacy, then repeat the teaching comparison before deciding on defaults.
 
 | Step | Planned work |
 | --- | --- |
