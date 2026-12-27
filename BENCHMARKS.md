@@ -195,3 +195,14 @@ Replayed 51 paired turns in 11 conversations from Steps 11.1–11.3 offline. Eac
 These are historical sums excluding setup, with different answer lengths. Reply counts are a usage proxy. Manual selection is an informed reference, not observed user behavior. No new provider calls. Both providers were marked permitted and available for synthetic chats. Separate tests supply explicit labels for private requests, commands, memories and actions. This does not establish that Wayne can recognize those intents automatically.
 
 The predictor kept “why?” and the corrected addition with the original adder question. Both recorded Codex teaching trials recovered after the detour and accepted the correct answer. But the predictor selected Ollama for the CPU dialogue beginning with “hi” and both robot dialogues beginning with a vague idea. The local replies missed the hot-tea risk and once invented a preference. That quality loss rules out enabling the predictor. Switching mid-chat would also clear context under current rules. Keep manual choice and evaluate explicit handoffs separately.
+
+## Step 11.6 · Explicit handoffs
+
+Run `.venv/bin/python -m unittest test_provider_switch`. Five new terminal tests use temporary SQLite databases and simulated provider replies. They inspect the actual requests Wayne constructs, so they establish what the models receive, not how well a model answers.
+
+- Ollama to Codex and back in separate scenarios. An approved, self-contained note carried the corrected adder width and pending test. Unselected details and the other provider's replies stayed out. “Why?” retained the preceding exchange within the same chat. Switching again required fresh approval.
+- Saving a replacement and declining to load it kept the previously approved note active. Clearing removed it. The declined replacement never reached Codex.
+- The automatic preview retained a correction and two follow-ups but dropped the original subject. A written note preserved it.
+- With history reduced to one pair, an explicitly replaced and reapproved 9 V note survived after the correction turn expired.
+
+Separate boundary probe using the default 12 pairs and the same simulated terminal: load “Supply is 5 V”, send “Correction. Supply is 9 V”, then 12 numbered detours and “Back to the supply. Which voltage?”. The last detour request still contained both voltages. The final request contained only 5 V. The old note outlasted the correction. No automatic transfer or runtime change was made.

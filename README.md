@@ -42,6 +42,8 @@ Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/pyt
 
 Only the note carries over. The preview excludes assistant replies and Codex-mode local lookups and one-time shares. Local Ollama messages can contain personal details, so review the preview carefully. A declined save or resume leaves the prior state unchanged.
 
+If a decision changes, write a self-contained replacement such as `/handoff Finch now uses a 9 V supply. Voltage test still pending.` Then run `/resume` and approve it again. Saving alone leaves the old note active. A correction made only in chat can drop out of context while the original note remains.
+
 ## Optional Codex text chat
 
 Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Ordinary requests include up to 12 recent complete exchanges. The serialized dialogue limit is 24 KiB, excluding platform instructions and the persona. Older pairs drop first. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. Codex mode has no file operations or desktop controls. Exiting from Codex skips recap generation. A failed request pauses Codex. Wayne retains completed exchanges in memory while this session stays open.

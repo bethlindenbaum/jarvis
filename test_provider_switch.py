@@ -130,6 +130,72 @@ class SwitchingTests(unittest.TestCase):
         state, _, _ = self.run_chat(["/resume", "y", "/clear", "continue", "exit"])
         self.assertNotIn("original", str(state["last_context"]))
 
+    def test_corrected_handoff_survives_detour_but_not_second_switch(self):
+        note = "Unsigned adder corrected to 8 bits. Carry test planned, not run."
+        _, _, calls = self.run_chat([
+            "Private prototype Raven uses 16 bits.", "Actually use 8 bits.",
+            "/handoff " + note, "yes", "/provider codex", "yes",
+            "/resume", "yes", "What happens at 255 + 1?", "why?",
+            "Different topic. What is a solstice?", "Back to the adder. What's next?",
+            "/provider ollama", "/provider codex", "yes", "why?", "exit"])
+        requests = [json.loads(c.kwargs["prompt"].split("\n", 1)[1])
+                    for c in calls if c.args[0] == "thread/sample"]
+        self.assertEqual(len(requests), 5)
+        self.assertNotIn("Raven", str(calls))
+        self.assertNotIn("16 bits", str(calls))
+        for request in requests[:4]:
+            self.assertIn(note, request[0]["content"])
+            self.assertEqual(str(request).count(note), 1)
+        self.assertEqual([m["content"] for m in requests[1][1:]],
+                         ["What happens at 255 + 1?", "cloud answer", "why?"])
+        self.assertIn("solstice", str(requests[3]))
+        self.assertEqual(requests[4], [{"role": "user", "content": "why?"}])
+
+    def test_declining_new_note_preserves_only_previously_approved_context(self):
+        _, _, calls = self.run_chat([
+            "/handoff Approved adder", "y", "/provider codex", "y",
+            "/resume", "y", "First question", "/handoff Private telescope", "y",
+            "/resume", "n", "why?", "/clear", "/resume", "n", "continue", "exit"])
+        prompts = [c.kwargs["prompt"] for c in calls if c.args[0] == "thread/sample"]
+        self.assertNotIn("Private telescope", str(calls))
+        self.assertEqual([p.count("Approved adder") for p in prompts], [1, 1, 0])
+        self.assertNotIn("First question", prompts[-1])
+
+    def test_explicit_reverse_handoff_keeps_subject_and_excludes_detour(self):
+        note = "Kite simulator now uses an 8-bit adder. Carry test still pending."
+        state, _, _ = self.run_chat([
+            "/provider codex", "y", "Kite simulator uses a 16-bit adder.",
+            "Actually make it 8 bits.", "Tell me about telescopes.",
+            "/handoff " + note, "y", "/provider ollama", "/resume", "y", "why?", "exit"])
+        request = state["last_context"][-1]["content"]
+        self.assertIn(note, request)
+        self.assertTrue(request.endswith("why?"))
+        for excluded in ("16-bit", "telescopes", "cloud answer"):
+            self.assertNotIn(excluded, str(state["last_context"]))
+
+    def test_recent_turn_preview_can_omit_the_subject_of_a_correction(self):
+        state, out, _ = self.run_chat([
+            "/provider codex", "y", "The Kite simulator uses a 16-bit adder.",
+            "Actually make it 8 bits.", "why?", "What next?", "/handoff", "y",
+            "/provider ollama", "/resume", "y", "What next?", "exit"])
+        preview = "Actually make it 8 bits.\nwhy?\nWhat next?"
+        self.assertIn("Handoff preview: " + preview, out)
+        self.assertIn(preview, state["last_context"][-1]["content"])
+        self.assertNotIn("16-bit adder", str(state["last_context"]))
+
+    def test_reapproved_correction_survives_history_trimming(self):
+        with patch.object(config, "CODEX_HISTORY_PAIRS", 1):
+            _, _, calls = self.run_chat([
+                "/handoff Supply is 5 V", "y", "/provider codex", "y", "/resume", "y",
+                "Correction. Supply is 9 V", "/handoff Supply is 9 V", "y", "/resume", "y",
+                "What is a diode?", "Back to the supply. Which voltage?", "exit"])
+        prompts = [c.kwargs["prompt"] for c in calls if c.args[0] == "thread/sample"]
+        self.assertEqual(len(prompts), 3)
+        self.assertIn("5 V", prompts[0])
+        self.assertIn("9 V", prompts[-1])
+        self.assertNotIn("5 V", prompts[-1])
+        self.assertNotIn("Correction.", prompts[-1])
+
     def test_bounded_dialogue_keeps_complete_pairs(self):
         with patch.object(config, "CODEX_HISTORY_PAIRS", 1):
             _, out, calls = self.run_chat(["/provider codex", "y", "old", "new", "latest", "exit"])

@@ -38,7 +38,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **11.5 complete.** [Offline comparison](BENCHMARKS.md) preserved short follow-ups but missed technical tasks after casual openings. Keep manual selection. No new feedback on the revised voice yet, so leave it unchanged.
 
-**Resume at 11.6.** Test explicit handoffs with synthetic topic changes, corrections, denied sharing and short follow-ups. Check what survives a switch and what stays private before proposing changes to the terminal.
+**11.6 complete.** [Handoff tests](BENCHMARKS.md) checked both directions, scope of approval, detours and corrections. Explicit notes preserve the subject. A chat-only correction can expire before the loaded note.
+
+**Resume at 11.7.** Design and test a safeguard against outdated handoffs when history is trimmed. Keep approval explicit, avoid silently rewriting notes and preserve manual switching. Test the 5 V to 9 V case before and after.
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 
