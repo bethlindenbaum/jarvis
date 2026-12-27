@@ -1,5 +1,6 @@
-"""Opt-in ordinary text trial. No normal chat, tools, memories or handoffs."""
+"""Opt-in ordinary text trial. No normal chat, tools, memories or saved handoffs."""
 from dataclasses import replace
+import json
 import re
 import unicodedata
 
@@ -57,7 +58,7 @@ async def run():
     print("Separate automatic trial. Use only ordinary, non-sensitive examples. "
           "Any trial message may go to OpenAI with Wayne's persona, names and recent "
           "same-provider trial turns, using your Codex allowance. No saved memories, "
-          "tools or original chat. Switching starts fresh. /routing off returns.")
+          "tools or original chat. Sharing earlier turns across providers requires approval. /routing off returns.")
     if not confirm("Authorize automatic cloud chat for this trial?"):
         print("Trial cancelled.")
         return
@@ -79,12 +80,26 @@ async def run():
 _MODES = {"auto": "Auto", "ollama": "Ollama", "codex": "Codex"}
 
 
+def approve_transfer(source, target, dialogue):
+    """Preview the exact role-ordered trial messages, escaping terminal controls."""
+    destination = "Codex (OpenAI)" if target == "codex" else "Ollama (local)"
+    print(f"This follow-up needs the previous {_MODES[source]} chat. "
+          f"Proposed dialogue for {destination} including your new question:")
+    for message in dialogue:
+        label = "You" if message["role"] == "user" else ASSISTANT_NAME
+        print(f"{label}: {json.dumps(message['content'], ensure_ascii=True)}")
+    print("These messages may remain in the destination's trial context until "
+          "cleared, switched away or trimmed. Another transfer needs fresh approval.")
+    return confirm(f"Send this dialogue to {destination}?")
+
+
 async def dialogue(connection):
     mode = "auto"
     print("Use /routing ollama, /routing codex or /routing auto. "
           "In auto mode use /ollama or /codex followed by one message.")
     previous = None
     history = []
+    topic_pairs = 0
     ordinary = Request(scope=Scope.ORDINARY, cloud_chat_enabled=True,
                        context=frozenset({"persona", "names", "relevant_authorized_turns"}))
     while True:
@@ -116,7 +131,7 @@ async def dialogue(connection):
             override = verb[1:]
             text = parts[1]
         if command == "/clear":
-            previous, history = None, []
+            previous, history, topic_pairs = None, [], 0
             print("Trial cleared.")
             continue
         if len(text) > max(config.CODEX_DIALOGUE_BYTES, config.INPUT_BUDGET):
@@ -129,6 +144,11 @@ async def dialogue(connection):
                            snapshot(connection=connection), config.ROUTING,
                            previous=previous, session_approved=True)
         name = decision.provider
+        # A preference or a provider outage alone never authorizes a transfer.
+        transfer = (decision.reason == "context handoff required"
+                    and override in decision.eligibility.candidates)
+        if transfer:
+            name = override
         if not name:
             if decision.reason == "context handoff required":
                 print(f"This follow-up needs the previous {_MODES[previous.provider]} chat. "
@@ -140,14 +160,31 @@ async def dialogue(connection):
             continue
         switched = previous is not None and previous.provider != name
         prior = [] if switched else history
+        if transfer:
+            prior = history[-2 * topic_pairs:]
+            if len(prior) != 2 * topic_pairs or not prior:
+                print("Earlier turns no longer fit. Nothing sent. Restate the question independently.")
+                continue
+            if any(outside_trial(item["content"]) for item in prior):
+                print("Earlier content is outside trial sharing rules. Nothing sent.")
+                continue
         cloud = name == "codex"
         request = (codex_chat.bounded_request(prior, text, None) if cloud
                    else local_request(prior, text))
         if not request or (decision.reason == "continue current topic" and len(request) <= (1 if cloud else 2)):
             print("Insufficient context space. Nothing sent. Shorten the message or use /clear.")
             continue
+        if transfer:
+            dialogue_items = request if cloud else request[1:]
+            if len(dialogue_items) != len(prior) + 1:
+                print("The full topic cannot fit. Nothing sent. Restate the question independently.")
+                continue
+            if not approve_transfer(previous.provider, name, dialogue_items):
+                print("Transfer cancelled. Nothing sent. Previous context unchanged.")
+                continue
         route = "Auto" if not override else ("Once" if mode == "auto" else "Manual")
-        print(f"[{route}: {_MODES[name]}]" + (" New context." if switched else ""))
+        notice = " Approved context." if transfer else " New context." if switched else ""
+        print(f"[{route}: {_MODES[name]}]" + notice)
         if cloud:
             reply = await codex_chat.interruptible(connection, request)
         else:
@@ -156,6 +193,10 @@ async def dialogue(connection):
                 max_tokens=config.REPLY_RESERVE, structured=False, benchmark=False)
         retained = request if cloud else request[1:]
         history = retained + [dict(role="assistant", content=reply.text)]
+        if transfer or decision.reason == "continue current topic":
+            topic_pairs += 1
+        else:
+            topic_pairs = 1
         previous = Turn(name, decision.task)
         print(f"{ASSISTANT_NAME}: {reply.text}")
         if reply.truncated:

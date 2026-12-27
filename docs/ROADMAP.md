@@ -98,7 +98,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.5.10 complete.** [Offline stress tests](BENCHMARKS.md#step-13510-routing-trials) cover long chats, rapid switches, privacy checks, interruptions and unavailable providers. Automatic selection stays opt-in.
 
-**Resume at 13.6.** Design authorized context transfer across provider changes. Preserve local privacy, corrections and isolated one-time shares.
+**13.6 complete for the trial.** [Approved topic transfer](../README.md#continue-a-topic-across-providers) handles recognized follow-ups when the user selects another provider. Preview the complete detected topic and new question. Stop on refusal, restricted content or missing turns. Offline tests cover both directions. A live Ollama → Codex replay returned the corrected 16-bit width after a missed possessive follow-up was fixed.
+
+**Resume at 13.7.** Handle availability, usage limits and fallback without silent downgrades or automatic replay.
 
 | Step | Planned work |
 | --- | --- |

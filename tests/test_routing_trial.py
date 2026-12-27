@@ -20,7 +20,7 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         self.status = self.enterContext(patch("wayne.routing.registry._local_status",
                                               return_value=Status.INSTALLED))
         self.local = self.enterContext(patch.object(brain.OllamaProvider, "generate", autospec=True,
-                                                   return_value=brain.Reply("local-only", (1, 1), False)))
+                                                   return_value=brain.Reply("local-reply", (1, 1), False)))
 
     async def play(self, *lines):
         with patch("builtins.input", side_effect=lines), redirect_stdout(io.StringIO()) as out:
@@ -46,7 +46,7 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([len(p) for p in prompts], [1, 3, 1])
         self.assertEqual(prompts[0][0]["content"], "Any thoughts?")
         self.assertEqual(prompts[1][1]["content"], "cloud-only")
-        self.assertNotIn("local-only", str(prompts))
+        self.assertNotIn("local-reply", str(prompts))
         self.conn.close.assert_awaited_once()
 
     async def test_restricted_and_commands(self):
@@ -94,11 +94,11 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("[Auto: Codex]", out)
         self.assertEqual(self.conn.ask.await_args_list[0].args[0][0]["content"], "hello")
         self.assertEqual(self.local.call_args_list[1].args[1][-1]["content"], "Explain CPUs")
-        self.assertNotIn("local-only", str(self.conn.ask.await_args_list))
+        self.assertNotIn("local-reply", str(self.conn.ask.await_args_list))
 
     async def test_override_cannot_force_handoff(self):
-        out = await self.play("y", "Explain circuits", "/ollama Why?", "Why?",
-                              "/routing ollama", "Go deeper", "New topic: explain RAM", "exit")
+        out = await self.play("y", "Explain circuits", "/ollama Why?", "n", "Why?",
+                              "/routing ollama", "Go deeper", "n", "New topic: explain RAM", "exit")
         self.assertEqual(out.count("needs the previous Codex chat"), 2)
         self.assertEqual(self.conn.ask.await_count, 2)
         self.assertEqual(len(self.conn.ask.await_args.args[0]), 3)
@@ -133,7 +133,7 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(out.count("Trial cleared."), 40)
         for i, call in enumerate(self.conn.ask.await_args_list):
             self.assertEqual(len(call.args[0]), [1, 3, 1, 1][i % 4])
-            self.assertNotIn("local-only", str(call))
+            self.assertNotIn("local-reply", str(call))
         for i, call in enumerate(self.local.call_args_list):
             # The next cycle begins on the same local provider that ended the last.
             expected = 4 if i and i % 5 in (0, 3) else 2
@@ -216,3 +216,45 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.conn.close.await_count, 2)
         self.conn.ask.assert_awaited_once()
         self.assertEqual(len(self.local.call_args.args[1]), 2)
+
+    async def test_approved_topic_preserves_correction_and_excludes_detour(self):
+        out = await self.play("y", "/routing ollama", "hello", "Explain an 8-bit adder",
+                              "Actually, make it 16-bit", "/routing codex", "What is its width now?", "y",
+                              "Go deeper", "exit")
+        self.assertIn("Proposed dialogue for Codex (OpenAI)", out)
+        self.assertIn("Approved context.", out)
+        first, second = [c.args[0] for c in self.conn.ask.await_args_list]
+        self.assertEqual([m["content"] for m in first], [
+            "Explain an 8-bit adder", "local-reply", "Actually, make it 16-bit",
+            "local-reply", "What is its width now?"])
+        self.assertEqual([m["role"] for m in first], ["user", "assistant"] * 2 + ["user"])
+        self.assertEqual(second[:-2], first)
+        self.assertNotIn("hello", out)
+
+    async def test_reverse_transfer_needs_new_permission(self):
+        out = await self.play("y", "Explain circuits", "/ollama Why?", "yes",
+                              "/codex Go deeper", "n", "Why?", "exit")
+        self.assertIn("Transfer cancelled", out)
+        self.conn.ask.assert_awaited_once()
+        self.assertEqual(self.local.call_count, 2)
+        self.assertEqual(self.local.call_args_list[0].args[1][2]["content"], "cloud-only")
+        self.assertNotIn("Go deeper", str(self.local.call_args))
+
+    async def test_sensitive_reply_cannot_cross_providers(self):
+        self.local.return_value = brain.Reply("private marker", (1, 1), False)
+        out = await self.play("y", "/ollama Explain circuits", "/codex Why?", "exit")
+        self.assertIn("outside trial sharing rules", out)
+        self.conn.ask.assert_not_called()
+
+    async def test_transfer_does_not_drop_earlier_corrections_to_fit(self):
+        self.conn.ask.return_value = brain.Reply("x"*4000, (1, 1), False)
+        out = await self.play("y", "Explain CPUs", "Actually use ARM", "/ollama Why?", "exit")
+        self.assertIn("full topic cannot fit", out)
+        self.local.assert_not_called()
+
+    async def test_declined_cloud_transfer_keeps_local_context(self):
+        out = await self.play("y", "/ollama Explain RAM", "/codex Why?", "",
+                              "Go deeper", "/clear", "/codex Why?", "exit")
+        self.assertIn("Transfer cancelled", out)
+        self.assertIn("Explain RAM", str(self.local.call_args))
+        self.conn.ask.assert_awaited_once_with([dict(role="user", content="Why?")])

@@ -37,7 +37,7 @@ class RankingTests(TestCase):
     def test_context_over_length(self):
         for provider in ("ollama", "codex"):
             previous = Turn(provider, Task.TEACHING)
-            for text in ("why?", "And one more?", "3 V", "Give me another example",
+            for text in ("why?", "And one more?", "What is its width now?", "3 V", "Give me another example",
                          "Wait, I meant 255 + 1", "I don't understand any of that"):
                 outcome = self.route(text, previous)
                 self.assertEqual(outcome.provider, provider)

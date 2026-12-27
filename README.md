@@ -71,7 +71,7 @@ From the regular Ollama prompt, enter `/routing trial` and confirm. Both provide
 
 **Use only non-sensitive examples.** Confirmation permits any ordinary trial message to go to OpenAI with Wayne’s persona, names and recent turns since the last switch. Codex replies use your allowance. A few obvious private requests are blocked, but Wayne cannot identify every secret. Keep files, credentials and personal data out of the trial.
 
-A switch starts fresh and discards the previous provider’s trial context. `/clear` resets trial context. `/routing off` or `exit` ends the trial and returns to your original Ollama chat. No trial dialogue goes into Wayne’s saved memories or recap. Tools and memory commands are unavailable inside the trial. Failed requests are never replayed automatically.
+A switch starts fresh unless you approve a follow-up transfer. `/clear` resets trial context. `/routing off` or `exit` ends the trial and returns to your original Ollama chat. No trial dialogue goes into Wayne’s saved memories or recap. Tools and memory commands are unavailable inside the trial. Failed requests are never replayed automatically.
 
 ### Choose a provider inside the trial
 
@@ -83,7 +83,21 @@ A switch starts fresh and discards the previous provider’s trial context. `/cl
 | `/routing status` | Show the current routing mode without sending anything. |
 | `/ollama Explain a CPU` or `/codex hello` | In auto mode, choose the provider for this message only. |
 
-A manual choice survives `/clear`. One-message choices return to automatic routing immediately. A related follow-up can still stay with the provider that answered. If a requested switch would strand a recognized follow-up, Wayne pauses. Restate the full question or choose the previous provider. An unavailable manual choice never falls back to another provider.
+A manual choice survives `/clear`. One-message choices return to automatic routing immediately. A related follow-up can still stay with the provider that answered. An unavailable manual choice never falls back to another provider.
+
+### Continue a topic across providers
+
+Try these lines inside the trial, one at a time.
+
+```text
+/ollama Explain a fictional 8-bit processor in one sentence.
+Actually, make it 16-bit. Reply in one sentence.
+/codex What is its width now? Reply with just the number.
+```
+
+When a manual choice would switch providers on a recognized follow-up, Wayne previews the destination, earlier question and answer pairs for the topic, and your new question. Check the preview for missing corrections and sensitive content. Answer `y` to send it. Enter or `n` cancels the question and preserves the previous context. Persistent provider selections remain in effect.
+
+Approved dialogue can be reused in the destination’s trial context. A later transfer requires new approval. If the topic no longer fits or screening blocks it, restate the question independently. Topic detection is approximate. An unrecognized follow-up can start fresh. Normal chat, saved notes and one-time shares are outside this mechanism.
 
 ## Preview routing decisions
 

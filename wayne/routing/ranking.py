@@ -47,7 +47,7 @@ _TECH = re.compile(r"\b(?:debug\w*|code|python|algorithm\w*|processor\w*|cpu|alu
 _FOLLOW = re.compile(r"^(?:why$|why not$|how so|what next|and|what about|same|continue|go on|"
                      r"try again|just a hint|still lost|now|wait|actually|i meant|"
                      r"i don't understand|give me more|go deeper|make it|do that)\b|"
-                     r"\b(?:that|those|it|them|earlier|previous|another example)\b")
+                     r"\b(?:that|those|it|its|their|them|earlier|previous|another example)\b")
 
 
 def _classify(text, previous):
