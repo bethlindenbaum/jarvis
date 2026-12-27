@@ -96,7 +96,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.5.9 complete.** [Trial overrides](../README.md#choose-a-provider-inside-the-trial) support persistent provider selection, single-message choices in auto mode and status. Privacy checks and follow-up context requirements remain in force.
 
-**Resume at 13.5.10.** Stress-test automatic and manual trial routing before context transfer.
+**13.5.10 complete.** [Offline stress tests](BENCHMARKS.md#step-13510-routing-trials) cover long chats, rapid switches, privacy checks, interruptions and unavailable providers. Automatic selection stays opt-in.
+
+**Resume at 13.6.** Design authorized context transfer across provider changes. Preserve local privacy, corrections and isolated one-time shares.
 
 | Step | Planned work |
 | --- | --- |

@@ -1,6 +1,7 @@
 """Opt-in ordinary text trial. No normal chat, tools, memories or handoffs."""
 from dataclasses import replace
 import re
+import unicodedata
 
 import config
 from personality import ASSISTANT_NAME, SYSTEM_PROMPT
@@ -16,10 +17,21 @@ from .registry import snapshot
 # A backstop for obvious out-of-scope input, never a source of cloud consent.
 _RESTRICTED = re.compile(
     r"\b(?:private|confidential|secret|password|credentials?|api[ _-]?key|"
-    r"local[ -]only|offline|do not send|don.t send|stay local|"
+    r"local[ -]only|offline|(?:do not|don.t|never) (?:send|share|upload)|"
+    r"stay local|keep (?:this|it) local|no cloud|"
     r"memories|my favou?rite|my project|remember this|screenshot)\b|"
     r"\b(?:read|open|delete|edit|run|write)\b.*\b(?:file|window|script|command|folder)\b|"
     r"sk-[\w-]{12,}|/Users/|```", re.I)
+
+
+def outside_trial(text):
+    # Normalize only for screening. Never rewrite the actual model input.
+    normalized = unicodedata.normalize("NFKC", text)
+    screened = " ".join(normalized.split())
+    return (screened.startswith("/") or any(unicodedata.category(c) in {"Cf", "Cs"}
+                                          for c in normalized)
+            or _RESTRICTED.search(screened) is not None
+            or read_request(screened) is not None)
 
 
 def local_request(history, text):
@@ -107,7 +119,10 @@ async def dialogue(connection):
             previous, history = None, []
             print("Trial cleared.")
             continue
-        if text.startswith("/") or _RESTRICTED.search(text) or read_request(text) is not None:
+        if len(text) > max(config.CODEX_DIALOGUE_BYTES, config.INPUT_BUDGET):
+            print("Message too long. Nothing sent.")
+            continue
+        if outside_trial(text):
             print("Outside ordinary trial chat. Nothing sent. Use /routing off to return.")
             continue
         decision = suggest(text, replace(ordinary, override=override),

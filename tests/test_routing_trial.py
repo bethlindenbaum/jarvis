@@ -121,3 +121,98 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         self.status.assert_not_called()
         self.local.assert_not_called()
         self.conn.ask.assert_not_called()
+
+    async def test_rapid_switches_never_restore_old_provider_history(self):
+        cycle = ["hello", "Explain a CPU", "Why?", "thanks", "Any thoughts?",
+                 "/routing ollama", "New topic: explain RAM", "/routing auto", "Why?",
+                 "/clear", "/codex hello", "/ollama hello"]
+        out = await self.play("y", *(cycle * 40), "exit")
+        self.assertEqual(self.status.call_count, 360)
+        self.assertEqual(self.conn.ask.await_count, 160)
+        self.assertEqual(self.local.call_count, 200)
+        self.assertEqual(out.count("Trial cleared."), 40)
+        for i, call in enumerate(self.conn.ask.await_args_list):
+            self.assertEqual(len(call.args[0]), [1, 3, 1, 1][i % 4])
+            self.assertNotIn("local-only", str(call))
+        for i, call in enumerate(self.local.call_args_list):
+            # The next cycle begins on the same local provider that ended the last.
+            expected = 4 if i and i % 5 in (0, 3) else 2
+            self.assertEqual(len(call.args[1]), expected)
+            self.assertNotIn("cloud-only", str(call))
+
+    async def test_long_chats_bound_history_and_preserve_pairs(self):
+        import json
+        turns = ["topic " + str(i) + " 🧭" * 90 for i in range(60)]
+        await self.play("y", "/routing ollama", *turns, "/routing codex", *turns, "exit")
+        for cloud, calls in [(True, self.conn.ask.await_args_list), (False, self.local.call_args_list)]:
+            self.assertEqual(len(calls), len(turns))
+            for i, call in enumerate(calls):
+                if cloud:
+                    messages = call.args[0]
+                    size = len(json.dumps(messages, ensure_ascii=False).encode())
+                    self.assertLessEqual(size, config.CODEX_DIALOGUE_BYTES)
+                    self.assertLessEqual(len(messages), 2 * config.CODEX_HISTORY_PAIRS + 1)
+                else:
+                    request = call.args[1]
+                    self.assertLessEqual(sum(brain.input_bound(m["content"]) for m in request),
+                                         config.INPUT_BUDGET)
+                    messages = request[1:]
+                self.assertEqual([m["role"] for m in messages],
+                                 ["user", "assistant"] * (len(messages)//2) + ["user"])
+                self.assertEqual([m["content"] for m in messages[::2]],
+                                 turns[i-len(messages)//2:i+1])
+
+    async def test_unavailable_then_restored_without_replay(self):
+        self.status.side_effect = [Status.INSTALLED, Status.UNAVAILABLE, Status.INSTALLED]
+        out = await self.play("y", "/ollama Explain CPUs", "Why?", "Go deeper", "exit")
+        self.assertIn("Nothing sent", out)
+        self.conn.ask.assert_not_called()
+        self.assertEqual(self.local.call_count, 2)
+        self.assertNotIn("Why?", str(self.local.call_args))
+        self.assertIn("Explain CPUs", str(self.local.call_args))
+
+    async def test_private_markers_survive_spacing_and_unicode_variants(self):
+        await self.play("y", "/codex local-only question", "LOCAL   ONLY question",
+                        "do   not send to OpenAI", "my API\tkey is fake",
+                        "don’t   send this", "ｐｒｉｖａｔｅ question",
+                        "pri\u200bvate", "／share 1 hello", "Keep this local",
+                        "never upload this", "no cloud please", "exit")
+        self.conn.ask.assert_not_called()
+        self.local.assert_not_called()
+
+    async def test_context_overflow_cannot_turn_follow_up_into_standalone(self):
+        for provider in ("codex", "ollama"):
+            with self.subTest(provider=provider):
+                self.local.reset_mock()
+                self.conn.ask.reset_mock()
+                huge = brain.Reply("x" * 30000, (1, 1), True)
+                self.conn.ask.return_value = self.local.return_value = huge
+                out = await self.play("y", "/routing " + provider, "Explain RAM", "Why?",
+                                      "/clear", "hello", "exit")
+                self.assertIn("Insufficient context", out)
+                self.assertEqual(self.conn.ask.await_count + self.local.call_count, 2)
+
+    async def test_local_failure_does_not_escalate_or_expose_exception(self):
+        self.local.side_effect = brain.ModelError("sensitive error")
+        out = await self.play("y", "/ollama Explain a CPU")
+        self.assertNotIn("sensitive error", out)
+        self.local.assert_called_once()
+        self.conn.ask.assert_not_called()
+        self.conn.close.assert_awaited_once()
+
+    async def test_screening_preserves_approved_text_and_excludes_rejected_turns(self):
+        text = "Compare  ５² and  25"
+        await self.play("y", "/codex " + text, "private marker", "x"*50000, "Why?", "exit")
+        self.assertEqual(self.conn.ask.await_count, 2)
+        self.assertEqual(self.conn.ask.await_args.args[0], [
+            dict(role="user", content=text), dict(role="assistant", content="cloud-only"),
+            dict(role="user", content="Why?")])
+
+    async def test_trial_interrupt_releases_connection_and_forgets_manual_mode(self):
+        await self.play("y", "/routing codex", "hello", KeyboardInterrupt())
+        self.conn.close.assert_awaited_once()
+        out = await self.play("y", "hello", EOFError())
+        self.assertIn("[Auto: Ollama]", out)
+        self.assertEqual(self.conn.close.await_count, 2)
+        self.conn.ask.assert_awaited_once()
+        self.assertEqual(len(self.local.call_args.args[1]), 2)

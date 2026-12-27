@@ -252,3 +252,14 @@ December 27, 2026. Run `.venv/bin/python -m benchmarks.check_intent` for the rul
 One run per set and method. The first set informed a change to casual follow-ups. The second set was written after that change. Expected choices reflect Beth's preferences. Simple chat maps to Ollama, clear continuations to the prior provider, and substantive or ambiguous tasks to Codex. Invalid model replies count as misses (one on the initial set, two on the second). Timings include loopback model checks and generation. The original rules are available at commit eff7089.
 
 Keep the rules for observation. The revised rules' only second-set miss sent a greeting toward Codex. A correct destination does not imply correct intent or context handling. Neither answer quality nor actual subscription use was measured. These small scripted sets cannot establish production accuracy.
+
+## Step 13.5.10 routing trials
+
+Run `.venv/bin/python -m unittest tests.test_routing_trial`. The terminal loop, ranking and request builders run against simulated provider availability and replies. No live allowance or personal data is needed.
+
+- A 40-cycle sequence checked all 360 dispatches (200 local, 160 cloud), including follow-ups, ambiguous questions, overrides, resets and provider changes.
+- Two 60-turn chats checked complete exchange pairs, contiguous recent history, byte limits and conservative local input estimates.
+- Failure cases covered unavailable providers, restoration without replay, oversized replies, interruptions and starting a fresh trial.
+- Five synthetic privacy variants initially reached the mock cloud adapter. Screening now normalizes whitespace and Unicode compatibility forms and rejects invisible formatting controls. Tests verify that allowed messages retain their original text and rejected turns stay out of later context.
+
+These checks measure routing and isolation. They cannot establish model quality, live service reliability or detection of every sensitive message. Keep trial input non-sensitive.
