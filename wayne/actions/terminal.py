@@ -3,21 +3,29 @@ from .history import ActionHistory, Response
 from .permissions import Decision
 from .proposal import Outcome, Simulation
 from .registry import Operation
+from .requests import read_request
 
 
 def handle_simulation(text: str, history: ActionHistory | None = None) -> bool:
     if history is not None and history.command(text):
         return True
-    parts = text.split(maxsplit=2)
-    if not parts or parts[0].casefold() != "/simulate":
-        return False
+    target = read_request(text)
+    if target == "":
+        print("Which simulated Falcon file? Ask me to read Falcon/src/alu.py "
+              "or Falcon/README.md, one at a time.")
+        return True
+    if target is None:
+        parts = text.split(maxsplit=2)
+        if not parts or parts[0].casefold() != "/simulate":
+            return False
+        if len(parts) != 3 or parts[1].casefold() != "read":
+            print("Usage: /simulate read Falcon/src/alu.py")
+            return True
+        target = parts[2]
 
     session = Simulation()
-    if len(parts) != 3 or parts[1].casefold() != "read":
-        print("Usage: /simulate read Falcon/src/alu.py")
-        return True
     try:
-        proposal = session.propose(Operation.READ, parts[2])
+        proposal = session.propose(Operation.READ, target)
     except (ValueError, PermissionError) as error:
         print(f"Simulation rejected. {error}.")
         return True

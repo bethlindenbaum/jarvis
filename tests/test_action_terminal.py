@@ -42,7 +42,7 @@ class TerminalTests(TestCase):
             for args in ("", " delete Falcon/x", " read /x", " read Falcon/../x",
                          " read Falcon/x yes"):
                 self.assertTrue(handle_simulation("/simulate" + args))
-            self.assertFalse(handle_simulation("please read Falcon/x"))
+            self.assertTrue(handle_simulation("please read Falcon/x"))
             prompt.assert_not_called()
 
     def test_replacement_during_preview_invalidates_approval(self):

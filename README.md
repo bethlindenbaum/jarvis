@@ -57,7 +57,13 @@ Enter `/simulate read Falcon/src/alu.py` in Wayne. The fictional project has two
 
 If the simulated read fails or its result cannot be verified, Wayne withholds the contents. Run the command again and approve a fresh request to retry.
 
-The command runs locally in either provider mode. It never opens the named file or sends the preview or decision to a model. Use the exact slash command. Ordinary chat is still handled by the selected provider.
+The command runs locally in either provider mode. It never opens the named file or sends the preview or decision to a model. You can also try these direct requests in either chat mode.
+
+- “Wayne, can you read the ALU file in my Falcon project?”
+- “Show me Falcon’s README.”
+- “Read Falcon/src/alu.py.”
+
+A local parser recognizes these requests. If Wayne asks which file, repeat the full request with one exact path. Each read requires separate approval. The contents appear only in the terminal, so the model cannot answer follow-ups about them from the simulation alone. Unrecognized phrasing may go to the selected chat provider. Use `/simulate read` for an explicitly local request.
 
 ### Review simulated actions
 

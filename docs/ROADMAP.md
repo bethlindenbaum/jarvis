@@ -62,7 +62,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **12.8 complete.** [Simulation history](../wayne/actions/history.py) keeps up to 50 terminal decisions in memory per session. Use `/actions` to review and `/actions clear` to discard. Entries stay outside chat, model requests and SQLite.
 
-**Resume at 12.9.** Test conversational requests for simulated actions. Keep proposals separate from approvals and require the existing terminal confirmation. No real tools or automatic sharing of history.
+**12.9 complete.** [Local request recognition](../wayne/actions/requests.py) maps direct Falcon reads to the same preview and single-use confirmation as `/simulate`. Ambiguous file requests require a new, specific request. Recognition is limited to supported phrases. Neither model receives the simulated file contents.
+
+**Resume at 12.10.** Review readiness for real project access. Check privacy boundaries, target validation, failure handling and approval scope. Document any remaining gaps before connecting real tools.
 
 ## Step 13 · Codex integration and automatic provider switching
 

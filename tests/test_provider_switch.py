@@ -123,6 +123,20 @@ class SwitchingTests(unittest.TestCase):
         _, fresh, _ = self.run_chat(["/actions", "exit"])
         self.assertIn("No simulated actions", fresh)
 
+    def test_conversational_simulation_stays_local_and_requires_new_approval(self):
+        _, out, calls = self.run_chat([
+            "Read the Falcon ALU file", "n", "/provider codex", "y",
+            "Show me the Falcon file", "Read Falcon/README.md", "y",
+            "Read Falcon/README.md", "n", "/actions", "hello", "exit"])
+        self.assertEqual(out.count("Simulation only."), 3)
+        self.assertEqual(out.count("Simulation cancelled."), 2)
+        self.assertEqual(out.count("# Falcon"), 1)
+        self.assertIn("Which simulated Falcon file", out)
+        self.assertIn("Falcon/README.md | approved | simulated", out)
+        self.assertNotIn("def add8", out)
+        self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
+        self.assertNotIn("Falcon", str(calls))
+
     def test_switch_clear_and_return(self):
         state, out, calls = self.run_chat([
             "private local text", "/provider codex", "yes", "/provider", "/memories",
