@@ -10,9 +10,10 @@ from wayne import brain
 from wayne.actions.requests import read_request
 from wayne.memory.local_recall import confirm
 from wayne.providers import codex_chat
+from .availability import Cloud
 from .eligibility import Request, Scope
 from .ranking import Turn, suggest
-from .registry import snapshot
+from .registry import snapshot, Status
 
 
 # A backstop for obvious out-of-scope input, never a source of cloud consent.
@@ -62,18 +63,16 @@ async def run():
     if not confirm("Authorize automatic cloud chat for this trial?"):
         print("Trial cancelled.")
         return
-    connection = None
+    session = Cloud()
     try:
-        connection = codex_chat.Connection(codex_chat.STARTER.read_text().strip())
-        await connection.connect()
-        await dialogue(connection)
+        await session.connect()
+        await dialogue(session)
     except codex_chat.FAILURES:
         print("Trial unavailable or interrupted. No automatic retry.")
     except (KeyboardInterrupt, EOFError):
         pass
     finally:
-        if connection:
-            await connection.close()
+        await session.close()
         print("Trial ended. Original chat preserved.")
 
 
@@ -93,10 +92,11 @@ def approve_transfer(source, target, dialogue):
     return confirm(f"Send this dialogue to {destination}?")
 
 
-async def dialogue(connection):
+async def dialogue(session):
     mode = "auto"
     print("Use /routing ollama, /routing codex or /routing auto. "
-          "In auto mode use /ollama or /codex followed by one message.")
+          "In auto mode use /ollama or /codex followed by one message. "
+          "Check /routing usage or use /routing reconnect to restore Codex.")
     previous = None
     history = []
     topic_pairs = 0
@@ -113,10 +113,17 @@ async def dialogue(connection):
         verb = parts[0].casefold()
         if verb == "/routing":
             option = parts[1].casefold() if len(parts) == 2 else "status"
+            if option == "reconnect":
+                await session.connect()
+                continue
+            if option == "usage":
+                await session.check()
+                session.report()
+                continue
             if option in _MODES:
                 mode = option
             elif option != "status":
-                print("Use /routing auto, ollama, codex, status or off. Nothing sent.")
+                print("Use /routing auto, ollama, codex, status, usage, reconnect or off. Nothing sent.")
                 continue
             print(f"Trial routing: {_MODES[mode]}. No message sent.")
             continue
@@ -140,10 +147,32 @@ async def dialogue(connection):
         if outside_trial(text):
             print("Outside ordinary trial chat. Nothing sent. Use /routing off to return.")
             continue
-        decision = suggest(text, replace(ordinary, override=override),
-                           snapshot(connection=connection), config.ROUTING,
+        providers = dict(snapshot(connection=session.connection, paused=session.connection is None))
+        labels = replace(ordinary, override=override)
+        decision = suggest(text, labels, providers, config.ROUTING,
                            previous=previous, session_approved=True)
+        cloud_candidate = ("codex" in (decision.provider, override)
+                           or decision.reason == "ask before fallback")
+        if cloud_candidate and "codex" in decision.eligibility.candidates:
+            await session.check()
+            if session.blocked or not session.connection:
+                session.report()
+                providers["codex"] = replace(providers["codex"], status=Status.PAUSED)
+                decision = suggest(text, labels, providers, config.ROUTING,
+                                   previous=previous, session_approved=True)
+            elif (session.remaining is not None and session.remaining <= 10
+                  and config.ROUTING.usage == "adaptive"):
+                session.report()
+                if not confirm("Low allowance. Use Codex for this message?"):
+                    print("Nothing sent. Use /routing ollama to select local processing.")
+                    continue
         name = decision.provider
+        if decision.reason == "ask before fallback" and not override:
+            alternate = next(iter(decision.eligibility.candidates))
+            if not confirm(f"Preferred provider unavailable. Use {_MODES[alternate]} for this question?"):
+                print("Nothing sent.")
+                continue
+            name = alternate
         # A preference or a provider outage alone never authorizes a transfer.
         transfer = (decision.reason == "context handoff required"
                     and override in decision.eligibility.candidates)
@@ -185,12 +214,20 @@ async def dialogue(connection):
         route = "Auto" if not override else ("Once" if mode == "auto" else "Manual")
         notice = " Approved context." if transfer else " New context." if switched else ""
         print(f"[{route}: {_MODES[name]}]" + notice)
-        if cloud:
-            reply = await codex_chat.interruptible(connection, request)
-        else:
-            reply = brain.OllamaProvider(local_only=True).generate(
-                request, model=config.MODEL, context_size=config.CONTEXT_SIZE,
-                max_tokens=config.REPLY_RESERVE, structured=False, benchmark=False)
+        try:
+            if cloud:
+                reply = await codex_chat.interruptible(session.connection, request)
+            else:
+                reply = brain.OllamaProvider(local_only=True, timeout=120).generate(
+                    request, model=config.MODEL, context_size=config.CONTEXT_SIZE,
+                    max_tokens=config.REPLY_RESERVE, structured=False, benchmark=False)
+        except codex_chat.FAILURES as error:
+            if cloud:
+                await session.pause(error)
+            else:
+                print("Ollama unavailable. Check the local model.")
+            print("Previous context kept. Failed message not replayed.")
+            continue
         retained = request if cloud else request[1:]
         history = retained + [dict(role="assistant", content=reply.text)]
         if transfer or decision.reason == "continue current topic":

@@ -34,13 +34,23 @@ def check_thread(result, cwd):
         raise ModelError("Unexpected Codex thread configuration")
 
 
+class UsageLimit(ModelError):
+    """Included usage has been exhausted."""
+
+
+class RateLimit(ModelError):
+    """Temporary request throttling."""
+
+
 def rpc_error(method, error):
     """Expose actionable categories without echoing provider text or user input."""
     code = error.get("code")
     detail = json.dumps(error.get("data", {})).casefold() + " " + str(error.get("message", "")).casefold()
+    if any(m in detail for m in ("usagelimitexceeded", "usage_limit_reached", "usage limit", "quota exceeded")):
+        return UsageLimit("Codex usage limit reached. Wait for your allowance to reset.")
+    if code == 429 or any(m in detail for m in ("ratelimitexceeded", "rate_limit", "rate limit", "too many requests")):
+        return RateLimit("Codex rate limited this request. Wait before retrying.")
     for markers, message in (
-        (("usagelimitexceeded", "usage limit", "quota exceeded"), "Codex usage limit reached. Wait for your allowance to reset."),
-        (("ratelimitexceeded", "rate limit", "too many requests"), "Codex rate limited this request. Wait before retrying."),
         (("serveroverloaded", "server overloaded"), "Codex is busy. Try again later."),
         (("unauthorized", "not signed in"), "Check your Codex sign-in."),
         (("connectionfailed", "connection refused", "network is unreachable", "failed to connect"),
@@ -49,8 +59,6 @@ def rpc_error(method, error):
     ):
         if any(marker in detail for marker in markers):
             return ModelError(message)
-    if code == 429:
-        return ModelError("Codex rate limited this request. Wait before retrying.")
     return ModelError(f"Codex rejected {method} (code {code if isinstance(code, int) else 'unknown'}).")
 
 

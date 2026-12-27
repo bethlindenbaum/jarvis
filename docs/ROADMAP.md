@@ -100,7 +100,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.6 complete for the trial.** [Approved topic transfer](../README.md#continue-a-topic-across-providers) handles recognized follow-ups when the user selects another provider. Preview the complete detected topic and new question. Stop on refusal, restricted content or missing turns. Offline tests cover both directions. A live Ollama → Codex replay returned the corrected 16-bit width after a missed possessive follow-up was fixed.
 
-**Resume at 13.7.** Handle availability, usage limits and fallback without silent downgrades or automatic replay.
+**13.7 complete for the trial.** [Availability and recovery](../README.md#check-availability-and-recover-inside-the-trial) includes account allowance checks, low-window confirmation, explicit reconnect and consent before a local downgrade. Failed prompts are never replayed.
+
+**Resume at 13.8.** Compare trial quality, continuity, privacy, latency and usage against the Step 11.5 baselines before changing defaults.
 
 | Step | Planned work |
 | --- | --- |

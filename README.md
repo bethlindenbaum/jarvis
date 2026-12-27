@@ -67,7 +67,7 @@ Wayne asks for the current carry threshold and a replacement comparison. A local
 
 ## Try automatic routing
 
-From the regular Ollama prompt, enter `/routing trial` and confirm. Both providers should be running or configured. This opens a separate text-only chat with a live Codex connection. Try `hello`, `Explain logic gates`, `Why?` and `thanks`. Each reply shows the selected provider. Eligible Codex wins uncertain choices.
+From the regular Ollama prompt, enter `/routing trial` and confirm. This opens a separate text-only chat and attempts a Codex connection. If Codex is unavailable, local chat can continue. Try `hello`, `Explain logic gates`, `Why?` and `thanks`. Each reply shows the selected provider. Eligible Codex wins uncertain choices.
 
 **Use only non-sensitive examples.** Confirmation permits any ordinary trial message to go to OpenAI with Wayne’s persona, names and recent turns since the last switch. Codex replies use your allowance. A few obvious private requests are blocked, but Wayne cannot identify every secret. Keep files, credentials and personal data out of the trial.
 
@@ -84,6 +84,12 @@ A switch starts fresh unless you approve a follow-up transfer. `/clear` resets t
 | `/ollama Explain a CPU` or `/codex hello` | In auto mode, choose the provider for this message only. |
 
 A manual choice survives `/clear`. One-message choices return to automatic routing immediately. A related follow-up can still stay with the provider that answered. An unavailable manual choice never falls back to another provider.
+
+### Check availability and recover inside the trial
+
+- `/routing usage` checks Codex included usage and shows the lowest remaining percentage among the reported Codex windows when available. The percentage is not a count of messages. Wayne also checks before a potential Codex request. A missing allowance signal shows as unknown. An explicit block stays in force until the service reports permission again during the trial.
+- With adaptive usage, Wayne asks before using Codex at 10% remaining or below. Declining leaves the message unsent. An unavailable Codex route can still handle simple new chat locally, and Wayne asks before moving a substantive new question to Ollama. Manual choices and dependent follow-ups never silently change providers.
+- After a Codex failure, use `/routing reconnect` to open a fresh verified connection while keeping completed trial turns. This sends no chat prompt. Resubmit a failed question yourself if desired. A failed request may already have used allowance. Local model availability is checked again on the next message.
 
 ### Continue a topic across providers
 

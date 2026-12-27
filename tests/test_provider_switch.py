@@ -47,6 +47,8 @@ class SwitchingTests(unittest.TestCase):
                     return {}
                 if method == "thread/read":
                     return dict(thread=source())
+                if method == "account/rateLimits/read":
+                    return {}
                 self.assertEqual(method, "thread/sample")
                 return dict(text="cloud answer", sourceTurnId="seed")
             server.call = AsyncMock(side_effect=call)

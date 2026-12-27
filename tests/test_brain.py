@@ -88,7 +88,7 @@ class BrainTests(unittest.TestCase):
         with self.assertRaises(brain.ModelError):
             brain.generate([], purpose="memory", model="other")
         client.assert_called_once_with(host="http://127.0.0.1:11434", trust_env=False,
-                                       follow_redirects=False)
+                                       follow_redirects=False, timeout=None)
         self.assertEqual(client.return_value.chat.call_args.kwargs["model"], config.MEMORY_MODEL)
         client.return_value.close.assert_called_once()
         chat.assert_not_called()

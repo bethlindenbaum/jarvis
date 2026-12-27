@@ -80,12 +80,12 @@ def _codex_status(connection):
     return Status.UNAVAILABLE, None
 
 
-def snapshot(*, connection=None):
+def snapshot(*, connection=None, paused=False):
     """Explicit local checks only. No messages, history or approval state."""
 
     providers = catalog()
     local = providers["ollama"]
-    status, model = _codex_status(connection)
+    status, model = (Status.PAUSED, None) if paused else _codex_status(connection)
     return MappingProxyType({
         "ollama": replace(local, status=_local_status(local.model)),
         "codex": replace(providers["codex"], status=status, model=model),

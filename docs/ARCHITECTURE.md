@@ -130,7 +130,7 @@ Step 13.5.1 records Beth's choices for future opt-in automation in `config.ROUTI
 5. Show switches during development. Support verbose diagnostics and hidden routing notices without hiding consent prompts.
 6. When Codex is unavailable, allow local fallback for simple new tasks. Ask before downgrading complex work. Never silently replay failed or consequential requests.
 7. Allow escalation on evidence such as failed independent verification only within privacy, usage and approval constraints. Never reuse a one-time share.
-8. Adapt to remaining allowance when reliable information exists. Otherwise conserve moderately. No allowance detector is connected yet.
+8. Adapt to remaining allowance when reliable information exists. Otherwise conserve moderately. The trial checks `account/rateLimits/read` before potential Codex dispatches. Only an explicit `ordinaryUsageAllowed` value changes a known block. Percentages inform the low-usage prompt and never imply recovery. Account payloads stay out of dialogue and logs.
 
 ### Provider inventory
 

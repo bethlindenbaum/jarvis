@@ -17,11 +17,12 @@ class Reply:
 
 
 class OllamaProvider:
-    def __init__(self, *, local_only=False):
+    def __init__(self, *, local_only=False, timeout=None):
+        self.timeout = timeout
         self.local_only = local_only
 
     @staticmethod
-    def _local_client(model):
+    def _local_client(model, *, timeout=None):
         import httpx
         import ollama
 
@@ -37,7 +38,7 @@ class OllamaProvider:
         if (not entry or "cloud" in model.lower() or entry.get("remote_host")
                 or entry.get("remote_model")):
             raise ModelError("Memory requires an installed local Ollama model.")
-        return ollama.Client(host=host, trust_env=False, follow_redirects=False)
+        return ollama.Client(host=host, trust_env=False, follow_redirects=False, timeout=timeout)
 
     @staticmethod
     def input_bound(text):
@@ -59,7 +60,7 @@ class OllamaProvider:
         try:
             request = dict(model=model, messages=messages, options=options, **extras)
             if self.local_only:
-                with closing(self._local_client(model)) as client:
+                with closing(self._local_client(model, timeout=self.timeout)) as client:
                     result = client.chat(**request)
             else:
                 result = ollama.chat(**request)

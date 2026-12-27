@@ -2,7 +2,7 @@ import io
 import unittest
 from contextlib import redirect_stdout
 from dataclasses import replace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import config
 from wayne import brain
@@ -14,7 +14,7 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.enterContext(patch.object(trial.codex_chat, "STARTER")).read_text.return_value = "seed"
         self.conn = self.enterContext(patch.object(trial.codex_chat, "Connection", autospec=True)).return_value
-        self.conn.server = object()
+        self.conn.server = Mock(call=AsyncMock(return_value={}))
         self.conn.model = "test"
         self.conn.ask.return_value = brain.Reply("cloud-only", (1, 1), False)
         self.status = self.enterContext(patch("wayne.routing.registry._local_status",
@@ -59,7 +59,7 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_failure_never_replays(self):
         self.conn.ask.side_effect = brain.ModelError("secret-error")
-        out = await self.play("y", "Any thoughts?")
+        out = await self.play("y", "Any thoughts?", "exit")
         self.assertNotIn("secret-error", out)
         self.conn.ask.assert_awaited_once()
         self.local.assert_not_called()
@@ -67,10 +67,10 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_blocked_and_clear(self):
         self.conn.server = None
-        out = await self.play("y", "explain a CPU", "/routing off")
+        out = await self.play("y", "explain a CPU", "n", "/routing off")
         self.assertIn("Nothing sent", out)
         self.local.assert_not_called()
-        self.conn.server = object()
+        self.conn.server = Mock(call=AsyncMock(return_value={}))
         await self.play("y", "explain a CPU", "/clear", "Why?", "x"*30000, "exit")
         self.assertEqual([len(c.args[0]) for c in self.conn.ask.await_args_list], [1, 1])
 
@@ -194,7 +194,7 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_local_failure_does_not_escalate_or_expose_exception(self):
         self.local.side_effect = brain.ModelError("sensitive error")
-        out = await self.play("y", "/ollama Explain a CPU")
+        out = await self.play("y", "/ollama Explain a CPU", "exit")
         self.assertNotIn("sensitive error", out)
         self.local.assert_called_once()
         self.conn.ask.assert_not_called()
@@ -258,3 +258,68 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Transfer cancelled", out)
         self.assertIn("Explain RAM", str(self.local.call_args))
         self.conn.ask.assert_awaited_once_with([dict(role="user", content="Why?")])
+
+    async def test_usage_read_only_shows_window_and_hides_account(self):
+        self.conn.server.call.return_value = dict(
+            ordinaryUsageAllowed=True, accountId="never-print",
+            rateLimitsByLimitId={"codex": {"primary": {"usedPercent": 14},
+                                           "secondary": {"usedPercent": 94}}})
+        out = await self.play("y", "/routing usage", "Any thoughts?", "n",
+                              "Any thoughts?", "y", "exit")
+        self.assertIn("6%", out)
+        self.assertNotIn("never-print", out)
+        self.conn.ask.assert_awaited_once()
+        self.local.assert_not_called()
+        for call in self.conn.server.call.await_args_list:
+            self.assertEqual(call.args, ("account/rateLimits/read",))
+            self.assertFalse(call.kwargs)
+
+    async def test_usage_block_survives_unknown_and_only_explicit_recovery_unblocks(self):
+        self.conn.server.call.side_effect = [
+            {"ordinaryUsageAllowed": False}, {"ordinaryUsageAllowed": None,
+             "rateLimits": {"primary": {"usedPercent": 0, "resetsAt": 1}}},
+            {"ordinaryUsageAllowed": True}]
+        out = await self.play("y", "Explain CPUs", "n", "/codex hello",
+                              "Explain circuits", "exit")
+        self.assertEqual(out.count("usage: blocked"), 2)
+        self.local.assert_not_called()
+        self.conn.ask.assert_awaited_once_with([dict(role="user", content="Explain circuits")])
+
+    async def test_outage_start_and_explicit_downgrade(self):
+        self.conn.connect.side_effect = OSError("private-error")
+        out = await self.play("y", "hello", "Any thoughts?", "n", "Explain CPUs", "yes",
+                              "/codex hello", "exit")
+        self.assertNotIn("private-error", out)
+        self.assertEqual(self.local.call_count, 2)
+        self.assertNotIn("Any thoughts?", str(self.local.call_args))
+        self.conn.ask.assert_not_called()
+
+    async def test_rate_limit_reconnect_keeps_context_without_replay(self):
+        from wayne.providers.codex_adapter import rpc_error
+        reply = brain.Reply("first answer", (1, 1), False)
+        self.conn.ask.side_effect = [reply, rpc_error("thread/sample", {"code": 429}), reply]
+        out = await self.play("y", "Explain CPUs", "Give me more", "/routing reconnect",
+                              "Why?", "exit")
+        self.assertIn("rate limited", out)
+        self.assertEqual(self.conn.connect.await_count, 2)
+        self.assertEqual(self.conn.ask.await_count, 3)
+        self.assertEqual([m["content"] for m in self.conn.ask.await_args.args[0]],
+                         ["Explain CPUs", "first answer", "Why?"])
+        self.local.assert_not_called()
+
+    async def test_usage_check_timeout_no_silent_downgrade(self):
+        self.conn.server.call.side_effect = TimeoutError()
+        out = await self.play("y", "Any thoughts?", "n", "hello", "exit")
+        self.assertIn("timed out", out)
+        self.conn.ask.assert_not_called()
+        self.local.assert_called_once()
+        self.assertNotIn("Any thoughts?", str(self.local.call_args))
+
+    async def test_local_timeout_keeps_trial_alive(self):
+        self.local.side_effect = [TimeoutError(), brain.Reply("back", (1, 1), False)]
+        out = await self.play("y", "/ollama Explain CPUs", "hi", "exit")
+        self.assertIn("not replayed", out)
+        self.assertEqual(self.local.call_count, 2)
+        self.assertEqual(self.local.call_args.args[0].timeout, 120)
+        self.assertNotIn("Explain CPUs", str(self.local.call_args))
+        self.conn.ask.assert_not_called()
