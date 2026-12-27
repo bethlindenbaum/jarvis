@@ -1,20 +1,20 @@
 import asyncio
 import config
-import handoff
+from wayne.memory import handoff
 import re
 
-import brain
-from database import inspect_memories, remember_new
+from wayne import brain
+from wayne.memory.database import inspect_memories, remember_new
 from config import SUMMARY_SPACE
 
-from memory import (
+from wayne.memory.memory import (
     recall_message, select_window,
     show_context, show_history, show_tokens, update_summary,
 )
-from preferences import (Preferences, explicit_memory, is_correction,
+from wayne.memory.preferences import (Preferences, explicit_memory, is_correction,
                          ownership_question, tentative_statement)
-from saved_context import retrieve
-from session_summary import load_session, recap_only, save_session, wants_recap
+from wayne.memory.saved_context import retrieve
+from wayne.memory.session_summary import load_session, recap_only, save_session, wants_recap
 from personality import ASSISTANT_NAME, SYSTEM_PROMPT, USER_NAME
 
 
@@ -119,7 +119,7 @@ while True:
         print("Use /provider codex for text-only chat.")
         continue
     if command == "/provider codex":
-        from codex_chat import chat
+        from wayne.providers.codex_chat import chat
         try:
             outcome = asyncio.run(chat())
         except (KeyboardInterrupt, EOFError):

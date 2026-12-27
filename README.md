@@ -2,7 +2,20 @@
 
 Wayne is a personal engineering assistant built in Python. The current version runs in a terminal, supports local Ollama and optional Codex text chat, and remembers selected facts across sessions. The long-term goal is a conversational partner that can explain concepts, investigate code, propose changes for approval and interact with a Mac by voice and gesture.
 
-[Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Model benchmarks](BENCHMARKS.md) · [Optional ideas](FUTURE_IDEAS.md)
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Model benchmarks](docs/BENCHMARKS.md) · [Optional ideas](docs/FUTURE_IDEAS.md)
+
+## Project layout
+
+Run commands from the project root. Start Wayne with `python3 main.py`. Edit `config.py` for model settings and `personality.py` for Wayne’s voice.
+
+| Folder | Contents |
+| --- | --- |
+| [wayne/](wayne/) | Model interface in `brain.py`, Codex integration in `providers/`, and local storage and conversation history in `memory/` |
+| [tests/](tests/) | Automated tests |
+| [benchmarks/](benchmarks/) | Model comparisons, chat evaluations and integration checks |
+| [docs/](docs/) | Architecture, roadmap, experiments and future ideas |
+| `data/` | Private local database and Codex starter ID |
+| `benchmark_results/` | Local evaluation transcripts and measurements |
 
 ## Run locally
 
@@ -13,7 +26,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install ollama==0.6.5
 ollama pull qwen3:4b-instruct
-python database.py
+python -m wayne.memory.database
 python main.py
 ```
 
@@ -32,7 +45,7 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 | `/clear` | Discards this chat, retaining saved facts and the previous recap |
 | `exit` | Attempts to summarize the conversation and closes Wayne |
 
-Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/python database.py --help` for manual memory management.
+Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/python -m wayne.memory.database --help` for manual memory management.
 
 ## Continue after a switch or restart
 
