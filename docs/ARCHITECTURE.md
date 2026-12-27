@@ -139,3 +139,12 @@ The [registry](../wayne/routing/registry.py) separates passive capabilities from
 - Ollama describes the configured chat model on the verified loopback endpoint. Its budget is measured in tokens. The installed check rejects cloud aliases and does not test inference. The ordinary chat SDK can use environment-specific endpoints, so private routing must explicitly use the verified transport.
 - Codex describes Wayne's text-only adapter. The byte limit is for serialized dialogue and the pair limit is for recent history. Neither measures the model context window or subscription quota. Checking local prerequisites never resumes the starter. Only an existing prepared connection supplies a model name and connected status. A paused connection is never silently reopened.
 - Both can suggest and review the Falcon demo under separate consent. Neither gains direct project, desktop or shell access. Availability is not authorization.
+
+### Eligibility before ranking
+
+The Step 13.5.3 evaluator consumes trusted metadata for the whole request and a provider snapshot. It never inspects chat text, contacts providers, transfers context or authorizes an action. Live chat is unchanged. Future callers must derive labels from trusted session state and included context, never from a model's claim of consent.
+
+- Unknown or private scope limits suggestions to the verified loopback Ollama path. An unavailable local model cannot trigger a cloud fallback. The eventual dispatcher must verify the endpoint again before sending.
+- Codex requires an enabled cloud conversation, ordinary scope, a connected provider and context permitted by the configured policy. A session decision never satisfies per-request consent. Unknown context and prior local turns cannot be shared automatically.
+- File and screen contents, credentials, camera and microphone data are excluded from automatic selection for both models. Falcon demos and deterministic local commands remain in their existing flows.
+- Manual overrides narrow candidates. If nothing qualifies, stop. Never discard required context or substitute another provider to force a match.

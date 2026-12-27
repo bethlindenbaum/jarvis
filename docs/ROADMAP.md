@@ -82,7 +82,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.5.2 complete.** The [provider registry](../wayne/routing/registry.py) describes current text capabilities, preferred tasks and adapter limits. On-demand checks distinguish a local model installation from a configured, connected or paused Codex session. Live dispatch remains manual.
 
-**Resume at 13.5.3.** Apply privacy and eligibility rules before suggesting a provider. Require verified local transport for private work, preserve manual overrides and exclude unapproved context from cloud requests. Follow with contextual suggestions (13.5.4), classifier evaluation (13.5.5), diagnostics (13.5.6), observation-only testing (13.5.7), opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
+**13.5.3 complete.** [Eligibility](../wayne/routing/eligibility.py) filters provider snapshots using trusted request labels and conversation permissions. Manual selection cannot override privacy. Results are advisory and do not dispatch requests.
+
+**Resume at 13.5.4.** Rank eligible providers with context-aware suggestions, including short follow-ups and changing topics. Preserve an empty candidate set. Follow with classifier evaluation (13.5.5), diagnostics (13.5.6), observation-only testing (13.5.7), opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
 
 | Step | Planned work |
 | --- | --- |
