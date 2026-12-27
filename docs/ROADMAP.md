@@ -48,7 +48,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **12.1 complete.** [Action proposals](../wayne/actions/proposal.py) model a single read of a fictional project file. A decision applies to the exact proposal in the current simulation once. Denial, replacement and reuse cannot authorize an action. [Tests](../tests/test_actions.py) run with `python3 -m unittest tests.test_actions`. No real files are opened, and neither model can submit an approval.
 
-**Resume at 12.2.** Build a registry of supported simulated actions with explicit permissions and outcome checks. Reject unknown actions before any execution. Keep real tools disconnected.
+**12.2 complete.** The [action registry](../wayne/actions/registry.py) defines a single simulated file read. The entry declares the required permission, target validation, simulator and verification check. An unrecognized operation cannot create a proposal. A mismatched simulation result consumes approval and returns an unverified outcome.
+
+**Resume at 12.3.** Define permission levels and the rules for each action. Deny unsupported permissions by default, keep decisions separate from model output and retain single-use approval for the exact target. Keep real tools disconnected.
 
 ## Step 13 · Codex integration and automatic provider switching
 

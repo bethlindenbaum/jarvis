@@ -43,3 +43,45 @@ class ActionTests(TestCase):
         for target in ("", "alu.py", "/tmp/x", "A/../B", "A/.", "A/*", "A//x", "A/x\ny"):
             with self.subTest(target=target), self.assertRaises(ValueError):
                 self.session.propose(Operation.READ, target)
+
+
+class RegistryTests(TestCase):
+    def test_registry_is_closed_and_permission_is_derived(self):
+        from wayne.actions.registry import ACTIONS, Permission, lookup
+
+        self.assertEqual(set(ACTIONS), set(Operation))
+        read = lookup(Operation.READ)
+        proposal = Simulation().propose(Operation.READ, "Falcon/alu.py")
+        self.assertIs(proposal.permission, Permission.READ_ONE_FILE)
+        with self.assertRaises(TypeError):
+            ACTIONS[Operation.READ] = read
+        with self.assertRaises(FrozenInstanceError):
+            read.permission = None
+        for unknown in ("read", "write", None, [], {}):
+            with self.assertRaises(ValueError):
+                lookup(unknown)
+
+    def test_only_matching_read_receipts_verify(self):
+        from wayne.actions.registry import lookup
+
+        spec = lookup(Operation.READ)
+        target = "Falcon/alu.py"
+        self.assertTrue(spec.verify(target, spec.simulate(target)))
+        for invalid in (None, True, target, {"target": target}, spec.simulate("Other/alu.py")):
+            self.assertFalse(spec.verify(target, invalid))
+
+    def test_verification_failure_consumes_approval(self):
+        from unittest.mock import Mock, patch
+        from wayne.actions.registry import lookup, SimulatedRead
+
+        simulate = Mock(return_value=SimulatedRead("Other/alu.py"))
+        spec = replace(lookup(Operation.READ), simulate=simulate)
+        session = Simulation()
+        with patch("wayne.actions.proposal.lookup", return_value=spec):
+            proposal = session.propose(Operation.READ, "Falcon/alu.py")
+            self.assertIs(session.decide(proposal).outcome, Outcome.DENIED)
+            simulate.assert_not_called()
+            proposal = session.propose(Operation.READ, "Falcon/alu.py")
+            self.assertIs(session.decide(proposal, approved=True).outcome, Outcome.UNVERIFIED)
+            self.assertIs(session.decide(proposal, approved=True).outcome, Outcome.INVALID)
+            simulate.assert_called_once_with("Falcon/alu.py")

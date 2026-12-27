@@ -1,16 +1,13 @@
 """Model a single permission decision against an in-memory fictional project."""
 from dataclasses import dataclass
 from enum import Enum
-import re
-
-
-class Operation(Enum):
-    READ = "read"
+from .registry import Operation, Permission, lookup
 
 
 class Outcome(Enum):
     DENIED = "denied"
     INVALID = "changed or expired"
+    UNVERIFIED = "unverified simulation"
     SIMULATED = "simulated"
 
 
@@ -20,14 +17,11 @@ class Proposal:
     target: str
 
     def __post_init__(self):
-        # Fictional project identifiers only. Never resolve a filesystem path.
-        if self.operation is not Operation.READ:
-            raise ValueError("Only simulated reads are supported")
-        if type(self.target) is not str or not re.fullmatch(
-            r"[A-Za-z0-9_-][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_-][A-Za-z0-9_.-]*)+",
-            self.target,
-        ):
-            raise ValueError("Expected an exact project/file identifier")
+        lookup(self.operation).validate(self.target)
+
+    @property
+    def permission(self) -> Permission:
+        return lookup(self.operation).permission
 
     def preview(self):
         return f"Simulation only. Allow one {self.operation.value} of {self.target}?"
@@ -59,4 +53,8 @@ class Simulation:
             return Result(proposal, Outcome.INVALID)
         if approved is not True:
             return Result(proposal, Outcome.DENIED)
+        spec = lookup(proposal.operation)
+        receipt = spec.simulate(proposal.target)
+        if spec.verify(proposal.target, receipt) is not True:
+            return Result(proposal, Outcome.UNVERIFIED)
         return Result(proposal, Outcome.SIMULATED)

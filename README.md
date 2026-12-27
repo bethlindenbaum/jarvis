@@ -11,7 +11,7 @@ Run commands from the project root. Start Wayne with `python3 main.py`. Edit `co
 | Folder | Contents |
 | --- | --- |
 | [wayne/](wayne/) | Model interface in `brain.py`, Codex integration in `providers/`, and local storage and conversation history in `memory/` |
-| [wayne/actions/](wayne/actions/) | Simulated action proposals and single-use decisions |
+| [wayne/actions/](wayne/actions/) | Simulated action registry, proposals and single-use decisions |
 | [tests/](tests/) | Automated tests |
 | [benchmarks/](benchmarks/) | Model comparisons, chat evaluations and integration checks |
 | [docs/](docs/) | Architecture, roadmap, experiments and future ideas |
