@@ -198,6 +198,9 @@ async def dialogue_loop(connection, action_history=None, observer=None):
             continue
         if not text:
             continue
+        if " ".join(text.casefold().split()) == "/routing trial":
+            print("Start /routing trial from Ollama. /provider ollama clears this Codex chat.")
+            continue
         if handle_routing(text, observer):
             continue
         if file_choice is not None:

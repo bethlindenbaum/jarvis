@@ -23,7 +23,7 @@ if not (0 < REPLY_RESERVE < CONTEXT_SIZE and 0 < SUMMARY_LIMIT < CONTEXT_SIZE
 CODEX_HISTORY_PAIRS = 12
 CODEX_DIALOGUE_BYTES = 24 * 1024
 
-# Step 13.5.1: future auto mode only. Provider selection is still manual.
+# Automatic selection is confined to the opt-in trial.
 ROUTING = RoutingPreferences(
     priority="intelligence",
     ambiguous_provider="codex",  # Quality tie-breaker only after privacy checks.

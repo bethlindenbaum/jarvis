@@ -53,6 +53,18 @@ class SwitchingTests(unittest.TestCase):
             state = runpy.run_path(str(Path(__file__).resolve().parents[1] / "main.py"))
         return state, out.getvalue(), server.call.call_args_list
 
+    def test_trial_preserves_original_chat_and_excludes_local_context(self):
+        with patch("wayne.routing.registry._local_status"):
+            state, out, calls = self.run_chat([
+                "local-marker", "/routing trial", "y", "trial-marker", "/routing off",
+                "/history", "exit"])
+        self.assertIn("[Auto: Codex]", out)
+        self.assertIn("local-marker", str(state["messages"]))
+        self.assertNotIn("trial-marker", str(state["messages"]))
+        self.assertIn("trial-marker", str(calls))
+        for marker in ("local-marker", "local answer", "indigo", "Kite 45"):
+            self.assertNotIn(marker, str(calls))
+
     def test_observation_compares_without_switching_or_replaying(self):
         state, out, calls = self.run_chat([
             "hello", "/routing observe on", "Any thoughts?", "/routing observe status",

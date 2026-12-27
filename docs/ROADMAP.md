@@ -92,7 +92,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.5.7 complete.** `/routing observe on` compares offline recommendations with the actual provider after ordinary replies. It assumes both providers are ready and ordinary cloud chat is allowed. No switching, replay, additional requests or raw messages in diagnostics.
 
-**Resume at 13.5.8.** Opt-in routing trials, followed by manual overrides (13.5.9) and stress tests (13.5.10).
+**13.5.8 complete.** [Opt-in trial](../wayne/routing/trial.py) runs a separate ordinary chat from Ollama with explicit session approval. Real provider checks, bounded same-provider history, fresh context on switches and no automatic retries. Live synthetic sequence verified Ollama → Codex → Codex → Ollama.
+
+**Resume at 13.5.9.** Manual overrides inside trials, then stress tests (13.5.10).
 
 | Step | Planned work |
 | --- | --- |
@@ -102,7 +104,7 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 13.7 | Handle availability, usage limits and fallback. Never silently send private local requests to the cloud or replay a failed request. |
 | 13.8 | Compare quality, continuity, privacy, latency and Codex usage with the Step 11.5 baselines before enabling automatic routing in normal use. |
 
-Provider selection grants no action permissions. Keep switching manual until routing and context sharing pass the evaluation.
+Provider selection grants no action permissions. Keep normal chat manual until routing and context sharing pass the evaluation.
 
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.

@@ -89,6 +89,11 @@ while True:
 
     if not user_input:
         continue
+    if " ".join(user_input.casefold().split()) == "/routing trial":
+        from wayne.routing.trial import run
+        file_choice = None
+        asyncio.run(run())
+        continue
     if handle_routing(user_input, observer):
         continue
     if file_choice is not None:
