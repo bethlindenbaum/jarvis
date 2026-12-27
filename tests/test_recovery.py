@@ -81,6 +81,29 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("show me the code", str(conn.ask.await_args))
         self.assertIn("Nothing was read", out)
 
+    async def test_review_consent_and_isolation(self):
+        command = "/review falcon"
+        review = Reply('{"first_carry":255,"fix":"total > 255"}', (1, 1), False)
+        conn, out = await self.simulate(
+            ["private topic", command, "n", command, "y", "n",
+             command, "y", "y", "/retry", "next"], [OK, review, OK])
+        calls = [call.args[0] for call in conn.ask.await_args_list]
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(calls[1]), 1)
+        self.assertNotIn("private topic", str(calls[1]))
+        self.assertIn("total >= 255", str(calls[1]))
+        self.assertNotIn("wayne-review-", str(calls[1]))
+        self.assertNotIn("total", str(calls[2]))
+        self.assertIn("Verified suggestion", out)
+
+    async def test_failed_review_cannot_be_retried(self):
+        conn, out = await self.simulate(
+            ["/review falcon", "y", "y", "/retry", "/reconnect", "next"],
+            [TimeoutError(), OK])
+        self.assertEqual(conn.ask.await_count, 2)
+        self.assertNotIn("add8", str(conn.ask.await_args))
+        self.assertIn("No ordinary request", out)
+
     async def test_retry_only_when_requested(self):
         conn, out = await self.simulate(
             ["first", "second", "/history", "not sent", "/retry", "/retry", "third"],

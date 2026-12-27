@@ -76,7 +76,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.3.1 complete.** A one-turn local file choice bridges a clarification to the temporary workspace preview. The model receives brief public Falcon descriptions. A selection never counts as approval. No pending choice crosses a topic change, command or provider switch.
 
-**Resume at 13.4.** Design a bounded engineering task against temporary files with independent verification. Establish separate consent for sharing selected contents before any model-assisted review. Keep personal projects and writes disconnected.
+**13.4 complete.** [Falcon review](../wayne/actions/review.py) requires separate local read and one-time provider consent. The independent checker tests the suggested carry comparison on every unsigned byte pair. The exercise accepts only the fixed temporary sample. No personal project access or edits.
+
+**Resume at 13.5.** Start opt-in provider selection with context-aware routing and explicit privacy controls. Retain manual switching. Keep cross-provider context transfer disabled until tested and approved.
 
 | Step | Planned work |
 | --- | --- |

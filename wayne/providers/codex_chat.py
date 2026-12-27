@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import config
-from wayne.actions import planner
+from wayne.actions import planner, review
 from wayne.actions.history import ActionHistory
 from wayne.actions.terminal import handle_simulation
 from wayne.memory import handoff
@@ -199,6 +199,23 @@ async def dialogue_loop(connection, action_history=None):
             choice, file_choice = file_choice, None
             if choice.handle(text):
                 continue
+        if text.split()[0].casefold() == "/review":
+            if not connection.server:
+                print("Codex paused. Nothing sent.")
+                continue
+            review_request = review.prepare(text, "Codex (OpenAI)")
+            if review_request is None:
+                continue
+            pending = None
+            try:
+                review.report(await interruptible(connection, review_request))
+            except FAILURES as error:
+                report_failure(error)
+                await connection.close()
+                print("Review unavailable. Use /reconnect. No automatic retry.")
+            finally:
+                review_request = None
+            continue
         if text.split()[0].casefold() == "/propose":
             question = planner.proposal_request(text)
             if not isinstance(question, str):
@@ -284,7 +301,7 @@ async def dialogue_loop(connection, action_history=None):
                 if not request:
                     continue
             elif text.startswith("/") and command not in ("/memory", "/memories"):
-                print("Use /memories, /simulate, /propose, /actions, /share ID question or /provider ollama. No message sent.")
+                print("Use /memories, /simulate, /propose, /review, /actions, /share ID question or /provider ollama. No message sent.")
                 continue
             elif handle_local(text):
                 continue

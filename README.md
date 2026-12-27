@@ -35,6 +35,7 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 
 | Command | What it shows or changes |
 | --- | --- |
+| `/review falcon` | Review a temporary adder and verify a proposed carry fix |
 | `/propose Show me the addition logic` | Ask the active model to propose one temporary Falcon file |
 | `/simulate read Falcon/src/alu.py` | Preview a fictional file read locally in either chat mode |
 | `/actions` | Review the last 50 simulation decisions and outcomes in this session |
@@ -51,6 +52,12 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 | `exit` | Attempts to summarize the conversation and closes Wayne |
 
 Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/python -m wayne.memory.database --help` for manual memory management.
+
+## Review the Falcon carry bug
+
+Enter `/review falcon` in either chat mode. This exercise creates a separate temporary copy with a deliberate bug. It accepts no custom file paths. First approve reading the disposable file, then review the exact source and task and decide whether to send them once to the active provider. In Codex mode the usual names and chat instructions accompany the request to OpenAI and the sample uses your allowance. Press Enter to decline either step.
+
+Wayne asks for the current carry threshold and a replacement comparison. A local checker evaluates the comparison against all 65,536 unsigned byte pairs using division and remainder as the reference. It supports only the fixed adder template and a restricted comparison syntax. It never runs model-generated code or applies edits. Reviews stay outside chat history, recaps, model retries and the simulation log. The provider may retain requests and the terminal displays the preview.
 
 ## Ask Wayne to propose a temporary file
 
