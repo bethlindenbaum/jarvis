@@ -51,6 +51,10 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 
 Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/python -m wayne.memory.database --help` for manual memory management.
 
+## Try a real read in a temporary folder
+
+Run `.venv/bin/python -m benchmarks.check_workspace` from the project root in a terminal. The demo creates a disposable folder and writes the Falcon sample to an actual file. Review the folder, file and byte count. Enter `y` to read the file once or press Enter to cancel. The demo removes its temporary folder on exit. It accepts no project path and uses neither Ollama nor Codex. Ordinary Wayne chat still uses the simulation below.
+
 ## Try a simulated action
 
 Enter `/simulate read Falcon/src/alu.py` in Wayne. The fictional project has two case-sensitive entries, `Falcon/src/alu.py` and `Falcon/README.md`. Both are strings in [fixtures.py](wayne/actions/fixtures.py). An approved read displays the matching sample text. Try `/simulate read Falcon/missing.py` for a missing file. Review the operation, exact target, permission level and one-use scope. Type `y` or `yes` to simulate once. Enter, Ctrl+C or any other answer cancels. Repeat the command to try again.

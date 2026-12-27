@@ -109,6 +109,12 @@ Initial conservative defaults allow common source and documentation extensions, 
 ### Consent and next integration
 
 1. The user selects a project. A model may propose a relative path but cannot select or expand the workspace.
-2. Preview the exact local target and request one direct decision. The current metadata check grants no subsequent right to open a path. The future reader must consume approval and check the opened descriptor in the same operation, verify it again after a bounded read and withhold changed or invalid data. Never reopen by pathname based on a prior successful check.
+2. Preview the exact local target and request one direct decision. The current metadata check grants no subsequent right to open a path. The local reader consumes approval and checks the opened descriptor in the same operation, verifies it again after a bounded read and withholds changed or invalid data. Never reopen by pathname based on a prior successful check.
 3. Keep results local by default, outside model prompts, recaps and history. Cloud sharing remains unavailable. It will need a separate preview of the exact content, destination and purpose, with independent single-use approval. Neither switching providers nor approving a local read permits upload.
 4. For compound requests, validate all proposed operations before dispatch. Report unsupported parts and stop. Model output and file contents cannot grant permissions.
+
+## Step 13.2 · Local reader
+
+The standalone [demo](../benchmarks/check_workspace.py) creates its own project. It requests one decision for a real file. The reader opens it read-only relative to a validated directory, refuses symlinks and checks descriptor metadata against the preview before reading. Reads stop at the expected size plus one detection byte. A final descriptor and path check precedes UTF-8 validation. The result goes only to the demo terminal. No reader is registered with chat.
+
+The preview binds file identity and metadata, not a frozen snapshot of the contents. This is a guard against accidental changes in a local project, not isolation from a hostile filesystem or a replacement for OS permissions.

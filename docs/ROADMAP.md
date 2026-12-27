@@ -70,7 +70,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.1 complete.** [Workspace preflight](ARCHITECTURE.md#step-131--workspace-preflight) checks a selected root and relative file metadata in disposable tests. No file reader, cloud sharing or new terminal command is connected.
 
-**Resume at 13.2.** Implement and test a bounded read from an approved file descriptor in disposable workspaces first. Verify the opened file against the approved preview before and after reading. Keep the result local and leave real projects unselected until explicit approval.
+**13.2 complete.** [Local reader demo](../benchmarks/check_workspace.py) uses a real disposable file. Tests cover denial, changes during reading, link swaps, short reads, size limits, unsupported content and recovery. No chat access or sharing.
+
+**Resume at 13.3.** Design structured model proposals against a disposable workspace. Validate the operation and target locally before a separate user decision. Keep real projects unselected and file contents out of prompts unless separately approved.
 
 | Step | Planned work |
 | --- | --- |
