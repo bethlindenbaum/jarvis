@@ -228,3 +228,11 @@ One fresh four-turn synthetic terminal conversation per provider used temporary 
 ## Step 13.4 · One-time Falcon review
 
 One live exercise per provider on the same intentionally faulty temporary adder. The original comparison sets carry one sum too soon, affecting the 256 pairs whose sum is 255. Ollama's proposal still failed 256 pairs and was rejected. Codex proposed `total >= 256`, which passed all 65,536 pairs. These individual runs exercise the verifier, not overall provider reliability. Offline tests also cover a correct comparison paired with a wrong diagnosis, equivalent fixes, invalid output, consent and request isolation.
+
+## Step 13.5.4 · Context-aware routing
+
+Run `.venv/bin/python -m benchmarks.check_routing` to replay one pass of the baseline, teaching and naturalness dialogues with current preferences. Both providers are marked ready, ordinary cloud chat is authorized for the synthetic exercise, and each suggestion is assumed to have completed for the next turn. No live messages or histories are transferred.
+
+With Beth's initial preferences the 31 turns produced 8 Ollama and 23 Codex suggestions. Twelve continued the previous topic. The CPU and robot dialogues moved from Ollama to Codex at the technical turn. The adder follow-up “why?” stayed with Codex. These are routing counts, not accuracy, cost or answer-quality measurements. Step 11.5 used repeated trials and whole-conversation choices, so its totals are not directly comparable.
+
+Only the last completed provider and task label are available to this baseline. Keywords can miss implicit references, and returning to a subject after a detour does not restore the earlier context. A recognized follow-up whose previous provider is ineligible pauses for a handoff. No automatic switching or context transfer is connected.
