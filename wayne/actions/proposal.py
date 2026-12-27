@@ -1,6 +1,7 @@
 """Model a single permission decision against an in-memory fictional project."""
 from dataclasses import dataclass
 from enum import Enum
+from threading import Lock
 
 from .permissions import Decision, Level, Permission, can_simulate, level_for
 from .registry import Operation, lookup
@@ -49,32 +50,40 @@ class Simulation:
     """Only the latest preview in this session can receive a decision."""
 
     def __init__(self):
+        self._lock = Lock()
         self._pending = None
 
     def propose(self, operation, target):
-        self._pending = None
-        proposal = Proposal(operation, target)
-        self._pending = proposal
-        return proposal
+        with self._lock:
+            self._pending = None
+            proposal = Proposal(operation, target)
+            # Keep the original immutable values independently of the preview.
+            self._pending = (proposal, operation, target)
+            return proposal
 
     def decide(self, proposal, *, decision: Decision = Decision.DENY):
         # Consume before checking. A replacement, even with identical text,
         # cannot inherit a decision made for an earlier preview.
-        pending, self._pending = self._pending, None
-        if pending is None or proposal is not pending:
+        with self._lock:
+            pending, self._pending = self._pending, None
+        if pending is None or proposal is not pending[0]:
+            return Result(proposal, Outcome.INVALID)
+        _, operation, target = pending
+        if (proposal.operation is not operation or type(proposal.target) is not str
+                or proposal.target != target):
             return Result(proposal, Outcome.INVALID)
         if decision is not Decision.APPROVE_ONCE:
             return Result(proposal, Outcome.DENIED)
-        spec = lookup(proposal.operation)
+        spec = lookup(operation)
         if not can_simulate(spec.permission):
             return Result(proposal, Outcome.DENIED)
         # Keep failures at the action boundary. Diagnostics can contain file text.
         try:
-            receipt = spec.simulate(proposal.target)
+            receipt = spec.simulate(target)
         except Exception:
             return Result(proposal, Outcome.FAILED)
         try:
-            if spec.verify(proposal.target, receipt) is not True:
+            if spec.verify(target, receipt) is not True:
                 return Result(proposal, Outcome.UNVERIFIED)
             content = receipt.content
         except Exception:

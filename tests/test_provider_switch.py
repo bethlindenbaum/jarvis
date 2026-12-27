@@ -90,6 +90,26 @@ class SwitchingTests(unittest.TestCase):
                         self.assertNotIn(fragment, str(calls))
                         self.assertNotIn(fragment, str(state["messages"]))
 
+    def test_approval_never_carries_across_chat_or_provider_switches(self):
+        from dataclasses import replace
+        from wayne.actions.registry import Operation, lookup
+
+        spec = lookup(Operation.READ)
+        read = Mock(wraps=spec.simulate)
+        command = "/simulate read Falcon/src/alu.py"
+        cycle = [command, "y", command, "n", "yes", "/provider codex", "y",
+                 "yes", command, KeyboardInterrupt(), "yes", command, "n",
+                 "/retry", "/provider ollama", "yes"]
+        with patch("wayne.actions.proposal.lookup", return_value=replace(spec, simulate=read)):
+            _, out, calls = self.run_chat(cycle * 20 + ["exit"])
+            self.run_chat(["yes", command, "", "exit"])
+        self.assertEqual(read.call_count, 20)
+        self.assertEqual(out.count("Simulation cancelled"), 60)
+        self.assertEqual(out.count("Simulated read verified"), 20)
+        self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 40)
+        self.assertNotIn("Falcon/", str(calls))
+        self.assertNotIn("def add8", str(calls))
+
     def test_switch_clear_and_return(self):
         state, out, calls = self.run_chat([
             "private local text", "/provider codex", "yes", "/provider", "/memories",

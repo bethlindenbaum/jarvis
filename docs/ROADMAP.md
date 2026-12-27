@@ -58,7 +58,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **12.6 complete.** Simulation exceptions and failed result checks produce separate outcomes. No partial content or raw diagnostics enter chat. The decision is consumed before dispatch. Tests inject both failures in both terminal modes and verify recovery.
 
-**Resume at 12.7.** Stress-test unauthorized actions and approval reuse across repeated requests, cancellations and provider transitions. Keep all actions simulated.
+**12.7 complete.** [Approval stress tests](../tests/test_action_stress.py) cover 1,000 mixed events across three sessions, eight concurrent decisions on one preview and a changed target on the same object. The simulation locks pending decisions and dispatches only the recorded target. Terminal tests cover 20 provider round trips with cancellation, denial and conversational agreement. All providers were simulated.
+
+**Resume at 12.8.** Design action history for simulated requests. Define what to record and how long to keep it before introducing persistence. Keep file contents, raw errors and approval credentials out of history.
 
 ## Step 13 · Codex integration and automatic provider switching
 
