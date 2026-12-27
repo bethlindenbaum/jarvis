@@ -137,6 +137,21 @@ class SwitchingTests(unittest.TestCase):
         self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
         self.assertNotIn("Falcon", str(calls))
 
+    def test_unsupported_falcon_requests_stop_locally_in_both_modes(self):
+        requests = ["delete Falcon/README.md", "Read Falcon/README.md and delete it.",
+                    "Can you edit the Falcon ALU file?", "Run Falcon/src/alu.py"]
+        with patch("wayne.actions.terminal.Simulation") as simulator:
+            state, out, calls = self.run_chat([
+                *requests, "/history", "/provider codex", "y", *requests,
+                "/actions", "hello", "exit"])
+        simulator.assert_not_called()
+        self.assertEqual(out.count("No action was taken."), 2 * len(requests))
+        self.assertIn("Completed exchanges: 0", out)
+        self.assertIn("No simulated actions", out)
+        self.assertNotIn("Falcon/", str(calls))
+        self.assertNotIn("Falcon/", str(state["messages"]))
+        self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
+
     def test_switch_clear_and_return(self):
         state, out, calls = self.run_chat([
             "private local text", "/provider codex", "yes", "/provider", "/memories",

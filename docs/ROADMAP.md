@@ -64,9 +64,11 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **12.9 complete.** [Local request recognition](../wayne/actions/requests.py) maps direct Falcon reads to the same preview and single-use confirmation as `/simulate`. Ambiguous file requests require a new, specific request. Recognition is limited to supported phrases. Neither model receives the simulated file contents.
 
-**Resume at 12.10.** Review readiness for real project access. Check privacy boundaries, target validation, failure handling and approval scope. Document any remaining gaps before connecting real tools.
+**12.10 complete.** [Readiness review](ARCHITECTURE.md#step-1210--readiness-review) covers approval, verification, privacy and the gap between fictional and real paths. Recognized unsupported Falcon commands stop locally. Keep real tools disabled.
 
 ## Step 13 · Codex integration and automatic provider switching
+
+**Resume at 13.1.** Design the read-only workspace boundary and separate local read consent from cloud sharing. Start with disposable fixtures. Plan structured action proposals and capability reporting for compound requests before enabling real project access.
 
 | Step | Planned work |
 | --- | --- |

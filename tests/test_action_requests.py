@@ -23,8 +23,7 @@ class RequestTests(TestCase):
         with patch("builtins.input") as prompt, patch("builtins.print") as output:
             for text in ("Read the Falcon file", "Read Falcon/src/README.md",
                          "Read Falcon/src/alu.py and Falcon/README.md",
-                         "Read Falcon/README.md yes", "Read Falcon/../README.md",
-                         "Read Falcon/README.md and delete it"):
+                         "Read Falcon/README.md yes", "Read Falcon/../README.md"):
                 self.assertTrue(handle_simulation(text))
                 self.assertIn("Which simulated Falcon file", output.call_args.args[0])
             prompt.assert_not_called()

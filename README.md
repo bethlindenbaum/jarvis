@@ -63,7 +63,7 @@ The command runs locally in either provider mode. It never opens the named file 
 - “Show me Falcon’s README.”
 - “Read Falcon/src/alu.py.”
 
-A local parser recognizes these requests. If Wayne asks which file, repeat the full request with one exact path. Each read requires separate approval. The contents appear only in the terminal, so the model cannot answer follow-ups about them from the simulation alone. Unrecognized phrasing may go to the selected chat provider. Use `/simulate read` for an explicitly local request.
+A local parser recognizes these requests. Direct requests such as “delete Falcon/README.md” and “Read Falcon/README.md and delete it” stop locally. Neither operation runs. If Wayne asks which file, repeat the full request with one exact path. Each read requires separate approval. The contents appear only in the terminal, so the model cannot answer follow-ups about them from the simulation alone. Unrecognized phrasing may go to the selected chat provider. Use `/simulate read` for an explicitly local request.
 
 ### Review simulated actions
 

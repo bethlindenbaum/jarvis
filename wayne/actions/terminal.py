@@ -1,16 +1,22 @@
 """Local terminal approval for one simulated read. Never call a model."""
 from .history import ActionHistory, Response
-from .permissions import Decision
+from .permissions import Decision, can_simulate
 from .proposal import Outcome, Simulation
-from .registry import Operation
-from .requests import read_request
+from .registry import ACTIONS, Operation
+from .requests import Notice, read_request
 
 
 def handle_simulation(text: str, history: ActionHistory | None = None) -> bool:
     if history is not None and history.command(text):
         return True
     target = read_request(text)
-    if target == "":
+    if target is Notice.UNSUPPORTED:
+        supported = ", ".join(spec.permission.value for spec in ACTIONS.values()
+                              if can_simulate(spec.permission))
+        print(f"Falcon is simulated. I can only {supported}. "
+              "Changes and code execution are disabled. No action was taken.")
+        return True
+    if target is Notice.CLARIFY:
         print("Which simulated Falcon file? Ask me to read Falcon/src/alu.py "
               "or Falcon/README.md, one at a time.")
         return True

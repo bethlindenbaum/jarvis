@@ -81,3 +81,21 @@ The [registry](../wayne/actions/registry.py) declares a specific permission for 
 | Unknown | Missing or unrecognized permission | Blocked |
 
 The simulation records the original operation and target separately from the preview. It consumes the pending decision under a per-session lock, checks the exact preview and target, and uses the recorded target for dispatch. It checks permission before proposing and again before dispatch. A decision consumes the pending proposal even on denial. Only the internal `Decision.APPROVE_ONCE` event is accepted. The local terminal handler creates the event only from a direct affirmative answer at the simulation prompt. It never translates model output into approval. No live action tools are connected.
+
+## Step 12.10 · Readiness review
+
+**Ready for integration design and isolated tests. Real project access stays disabled.** The simulator validates fictional identifiers. It provides no filesystem containment or authorization for real paths.
+
+| Check | Evidence and limits |
+| --- | --- |
+| Unsupported intent | Direct Falcon deletion and a combined read/delete now stop locally, before a preview or model request. Ambiguous reads still ask for one target. Recognition is phrase-based. Unrecognized text can still reach the selected model. |
+| Privacy | Recognized simulation requests stay out of model history. The local action log displays exact targets for this session only. The model cannot inspect the fictional file contents or log. |
+| Scope and approval | The registry permits one simulated read. Denial, cancellation, replacement, replay, simultaneous decisions and provider switches are covered by tests. Typed decisions are an application boundary, not an OS sandbox. |
+| Verification and recovery | Fixture reads compare the target and contents with the in-memory table. Failed checks withhold content, consume approval and allow another request. This cannot establish the identity or freshness of real files. |
+
+### Before enabling real reads
+
+1. Bind a user-selected workspace to a read-only tool. Test access outside the root, symlinks, changed targets between preview and read, special files, sensitive paths, oversized files and binary data in a disposable workspace.
+2. Treat model proposals and file contents as untrusted. Validate every requested operation against the registry. Reject unsupported combinations without partial execution. Keep direct user approval separate from model output.
+3. Separate permission to read locally from permission to send data to Codex. Preview the exact selected content and destination. Test denial, retry, history and handoff isolation.
+4. Verify the actual result before reporting success. Keep writes, commands and deletion unavailable pending separate designs and tests.
