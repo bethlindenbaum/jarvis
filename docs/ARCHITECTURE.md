@@ -118,3 +118,16 @@ Initial conservative defaults allow common source and documentation extensions, 
 The standalone [demo](../benchmarks/check_workspace.py) creates its own project. It requests one decision for a real file. The reader opens it read-only relative to a validated directory, refuses symlinks and checks descriptor metadata against the preview before reading. Reads stop at the expected size plus one detection byte. A final descriptor and path check precedes UTF-8 validation. The result goes only to the demo terminal. No reader is registered with chat.
 
 The preview binds file identity and metadata, not a frozen snapshot of the contents. This is a guard against accidental changes in a local project, not isolation from a hostile filesystem or a replacement for OS permissions.
+
+## Routing preferences
+
+Step 13.5.1 records Beth's choices for future opt-in automation in `config.ROUTING`. Manual provider selection and all current consent prompts remain in effect.
+
+1. Prioritize reasoning quality for substantive tasks. Use deterministic local operations when appropriate.
+2. Prefer Ollama for simple exchanges and Codex for nuanced or emotionally complex conversation.
+3. In authorized auto mode allow ordinary cloud chat without asking each turn. Keep private and uncertain inputs local until permitted.
+4. Include persona, names and relevant turns from authorized conversation only. Ask separately for saved preferences, project descriptions and summaries by default. Files and screen contents need explicit approval. Camera and microphone need separate permissions. Never automatically share credentials. Unknown categories stay local.
+5. Show switches during development. Support verbose diagnostics and hidden routing notices without hiding consent prompts.
+6. When Codex is unavailable, allow local fallback for simple new tasks. Ask before downgrading complex work. Never silently replay failed or consequential requests.
+7. Allow escalation on evidence such as failed independent verification only within privacy, usage and approval constraints. Never reuse a one-time share.
+8. Adapt to remaining allowance when reliable information exists. Otherwise conserve moderately. No allowance detector is connected yet.

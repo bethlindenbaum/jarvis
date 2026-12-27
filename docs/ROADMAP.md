@@ -78,7 +78,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.4 complete.** [Falcon review](../wayne/actions/review.py) requires separate local read and one-time provider consent. The independent checker tests the suggested carry comparison on every unsigned byte pair. The exercise accepts only the fixed temporary sample. No personal project access or edits.
 
-**Resume at 13.5.** Start opt-in provider selection with context-aware routing and explicit privacy controls. Retain manual switching. Keep cross-provider context transfer disabled until tested and approved.
+**13.5.1 complete.** Beth's [routing preferences](../config.py) are recorded and validated. They do not change live dispatch, grant permissions or enable cloud sharing. See [routing decisions](ARCHITECTURE.md#routing-preferences).
+
+**Resume at 13.5.2.** Define provider capabilities, availability and limits without sending user messages. Follow with privacy and eligibility checks (13.5.3), contextual suggestions (13.5.4), classifier evaluation (13.5.5), diagnostics (13.5.6), observation-only testing (13.5.7), opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
 
 | Step | Planned work |
 | --- | --- |
