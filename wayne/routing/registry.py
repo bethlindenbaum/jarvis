@@ -6,7 +6,7 @@ from types import MappingProxyType
 
 import config
 from wayne.brain import ModelError, OllamaProvider
-from wayne.providers import codex_adapter, codex_chat
+from wayne.providers import codex_adapter
 
 
 class Status(Enum):
@@ -71,6 +71,7 @@ def _codex_status(connection):
         return Status.CONNECTED, connection.model
     try:
         codex_adapter.codex_executable()
+        from wayne.providers import codex_chat
         starter = codex_chat.STARTER
         if starter.is_file() and starter.stat().st_size > 0:
             return Status.CONFIGURED, None

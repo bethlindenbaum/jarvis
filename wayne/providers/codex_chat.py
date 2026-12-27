@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 import config
 from wayne.actions import planner, review
+from wayne.routing.diagnostics import handle_routing
 from wayne.actions.history import ActionHistory
 from wayne.actions.terminal import handle_simulation
 from wayne.memory import handoff
@@ -195,6 +196,8 @@ async def dialogue_loop(connection, action_history=None):
             continue
         if not text:
             continue
+        if handle_routing(text):
+            continue
         if file_choice is not None:
             choice, file_choice = file_choice, None
             if choice.handle(text):
@@ -301,7 +304,7 @@ async def dialogue_loop(connection, action_history=None):
                 if not request:
                     continue
             elif text.startswith("/") and command not in ("/memory", "/memories"):
-                print("Use /memories, /simulate, /propose, /review, /actions, /share ID question or /provider ollama. No message sent.")
+                print("Use /memories, /simulate, /propose, /review, /routing, /actions, /share ID question or /provider ollama. No message sent.")
                 continue
             elif handle_local(text):
                 continue

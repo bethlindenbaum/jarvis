@@ -41,6 +41,9 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 | `/simulate read Falcon/src/alu.py` | Preview a fictional file read locally in either chat mode |
 | `/actions` | Review the last 50 simulation decisions and outcomes in this session |
 | `/actions clear` | Forget the local simulation history |
+| `/routing demo` | Explain five offline routing examples |
+| `/routing test <message>` | Preview a standalone ordinary request |
+| `/routing private <message>` | Preview a standalone local-only request |
 | `/provider` | Active chat provider and model |
 | `/provider codex` | Confirm a fresh text-only Codex chat |
 | `/provider ollama` | Return to a fresh local chat |
@@ -59,6 +62,12 @@ Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/pyt
 Enter `/review falcon` in either chat mode. This exercise creates a separate temporary copy with a deliberate bug. It accepts no custom file paths. First approve reading the disposable file, then review the exact source and task and decide whether to send them once to the active provider. In Codex mode the usual names and chat instructions accompany the request to OpenAI and the sample uses your allowance. Press Enter to decline either step.
 
 Wayne asks for the current carry threshold and a replacement comparison. A local checker evaluates the comparison against all 65,536 unsigned byte pairs using division and remainder as the reference. It supports only the fixed adder template and a restricted comparison syntax. It never runs model-generated code or applies edits. Reviews stay outside chat history, recaps, model retries and the simulation log. The provider may retain requests and the terminal displays the preview.
+
+## Preview routing decisions
+
+Try `/routing test Any thoughts?` and `/routing private Any thoughts?` in Wayne. The preview assumes both providers are ready. Test mode assumes ordinary chat with cloud enabled and private mode excludes cloud processing. These labels apply only to the example. They do not change your privacy settings or active provider. Neither command includes previous turns. Use `/routing demo` for fixed follow-up, handoff and file-sharing examples.
+
+Diagnostics use local rules. They never contact a model, print your message in the report or add it to chat history. Typed commands can still be visible in terminal scrollback. Use synthetic examples. An explicit preview is shown even if future automatic notices are hidden.
 
 ## Check provider setup
 

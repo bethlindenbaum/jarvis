@@ -88,7 +88,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.5.5 complete.** [Intent comparison](BENCHMARKS.md#step-1355--intent-classifier-comparison) favors keeping the local classifier experimental. Use the rules for observation. Beth prefers eligible Codex when quality is uncertain. Privacy, explicit overrides and recognized follow-ups still take precedence.
 
-**Resume at 13.5.6.** Explain routing suggestions, eligibility exclusions, uncertainty and handoff needs without exposing raw conversation text or changing live dispatch. Follow with observation-only testing (13.5.7), opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
+**13.5.6 complete.** [Routing diagnostics](../wayne/routing/diagnostics.py) show the suggested provider, task, rationale and eligibility exclusions. Use `/routing demo`, `/routing test <message>` or `/routing private <message>`. These are standalone offline previews using simulated availability.
+
+**Resume at 13.5.7.** Add opt-in observation of real turns without switching, replaying or sending additional requests. Keep diagnostics free of raw messages. Follow with opt-in trials (13.5.8), manual overrides (13.5.9) and stress tests (13.5.10).
 
 | Step | Planned work |
 | --- | --- |

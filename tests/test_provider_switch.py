@@ -160,6 +160,21 @@ class SwitchingTests(unittest.TestCase):
         self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
         self.assertIn("the README", str(state["messages"]))
 
+    def test_routing_preview_is_local_and_preserves_pending_choices(self):
+        state, out, calls = self.run_chat([
+            "/propose Read the Falcon file", "/routing private secret-local-123",
+            "the README", "n", "/history", "/provider codex", "y",
+            "/routing test secret-cloud-456", "hello", "/provider ollama",
+            "/routing demo", "exit"])
+        self.assertEqual(out.count("Offline simulation"), 3)
+        self.assertIn("Proposed local read: Falcon/README.md", out)
+        self.assertIn("Completed exchanges: 0", out)
+        self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
+        for fragment in ("secret-local-123", "secret-cloud-456", "/routing"):
+            self.assertNotIn(fragment, str(calls))
+            self.assertNotIn(fragment, str(state["messages"]))
+            self.assertNotIn(fragment, out)
+
     def test_switch_clear_and_return(self):
         state, out, calls = self.run_chat([
             "private local text", "/provider codex", "yes", "/provider", "/memories",
