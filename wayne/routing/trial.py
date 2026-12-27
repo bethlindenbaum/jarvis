@@ -1,4 +1,5 @@
 """Opt-in ordinary text trial. No normal chat, tools, memories or handoffs."""
+from dataclasses import replace
 import re
 
 import config
@@ -63,18 +64,45 @@ async def run():
         print("Trial ended. Original chat preserved.")
 
 
+_MODES = {"auto": "Auto", "ollama": "Ollama", "codex": "Codex"}
+
+
 async def dialogue(connection):
+    mode = "auto"
+    print("Use /routing ollama, /routing codex or /routing auto. "
+          "In auto mode use /ollama or /codex followed by one message.")
     previous = None
     history = []
     ordinary = Request(scope=Scope.ORDINARY, cloud_chat_enabled=True,
                        context=frozenset({"persona", "names", "relevant_authorized_turns"}))
     while True:
-        text = input("You [Auto trial]: ").strip()
+        text = input(f"You [{_MODES[mode]} trial]: ").strip()
         command = " ".join(text.casefold().split())
         if command in ("/routing off", "/provider ollama", "exit"):
             return
         if not text:
             continue
+        parts = text.split(maxsplit=1)
+        verb = parts[0].casefold()
+        if verb == "/routing":
+            option = parts[1].casefold() if len(parts) == 2 else "status"
+            if option in _MODES:
+                mode = option
+            elif option != "status":
+                print("Use /routing auto, ollama, codex, status or off. Nothing sent.")
+                continue
+            print(f"Trial routing: {_MODES[mode]}. No message sent.")
+            continue
+        override = None if mode == "auto" else mode
+        if verb in ("/ollama", "/codex"):
+            if override:
+                print("Use /routing auto before a one-message override. Nothing sent.")
+                continue
+            if len(parts) != 2:
+                print(f"Use {verb} followed by a message. Nothing sent.")
+                continue
+            override = verb[1:]
+            text = parts[1]
         if command == "/clear":
             previous, history = None, []
             print("Trial cleared.")
@@ -82,11 +110,18 @@ async def dialogue(connection):
         if text.startswith("/") or _RESTRICTED.search(text) or read_request(text) is not None:
             print("Outside ordinary trial chat. Nothing sent. Use /routing off to return.")
             continue
-        decision = suggest(text, ordinary, snapshot(connection=connection), config.ROUTING,
+        decision = suggest(text, replace(ordinary, override=override),
+                           snapshot(connection=connection), config.ROUTING,
                            previous=previous, session_approved=True)
         name = decision.provider
         if not name:
-            print("No eligible route for this turn. Nothing sent. Use /routing off to return.")
+            if decision.reason == "context handoff required":
+                print(f"This follow-up needs the previous {_MODES[previous.provider]} chat. "
+                      "Nothing sent. Use that provider or restate the question independently.")
+            elif override:
+                print(f"{_MODES[override]} is unavailable or ineligible. Nothing sent.")
+            else:
+                print("No eligible route for this turn. Nothing sent. Use /routing off to return.")
             continue
         switched = previous is not None and previous.provider != name
         prior = [] if switched else history
@@ -96,8 +131,8 @@ async def dialogue(connection):
         if not request or (decision.reason == "continue current topic" and len(request) <= (1 if cloud else 2)):
             print("Insufficient context space. Nothing sent. Shorten the message or use /clear.")
             continue
-        label = "Codex" if cloud else "Ollama"
-        print(f"[Auto: {label}]" + (" New context." if switched else ""))
+        route = "Auto" if not override else ("Once" if mode == "auto" else "Manual")
+        print(f"[{route}: {_MODES[name]}]" + (" New context." if switched else ""))
         if cloud:
             reply = await codex_chat.interruptible(connection, request)
         else:

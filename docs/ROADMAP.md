@@ -94,7 +94,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.5.8 complete.** [Opt-in trial](../wayne/routing/trial.py) runs a separate ordinary chat from Ollama with explicit session approval. Real provider checks, bounded same-provider history, fresh context on switches and no automatic retries. Live synthetic sequence verified Ollama → Codex → Codex → Ollama.
 
-**Resume at 13.5.9.** Manual overrides inside trials, then stress tests (13.5.10).
+**13.5.9 complete.** [Trial overrides](../README.md#choose-a-provider-inside-the-trial) support persistent provider selection, single-message choices in auto mode and status. Privacy checks and follow-up context requirements remain in force.
+
+**Resume at 13.5.10.** Stress-test automatic and manual trial routing before context transfer.
 
 | Step | Planned work |
 | --- | --- |

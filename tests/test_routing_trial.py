@@ -73,3 +73,51 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         self.conn.server = object()
         await self.play("y", "explain a CPU", "/clear", "Why?", "x"*30000, "exit")
         self.assertEqual([len(c.args[0]) for c in self.conn.ask.await_args_list], [1, 1])
+
+    async def test_manual_selection_persists_until_auto(self):
+        out = await self.play("y", "/routing Ollama", "Explain logic gates", "Why?",
+                              "/clear", "/routing status", "Any thoughts?",
+                              "/routing codex", "hello", "/routing auto", "hello", "exit")
+        self.assertEqual(out.count("[Manual: Ollama]"), 3)
+        self.assertEqual(out.count("Trial routing: Ollama"), 2)
+        self.assertIn("[Manual: Codex]", out)
+        self.assertIn("[Auto: Ollama]", out)
+        self.conn.ask.assert_awaited_once_with([dict(role="user", content="hello")])
+        self.assertEqual(self.local.call_count, 4)
+
+    async def test_once_strips_command_and_resumes_auto(self):
+        out = await self.play("y", "/codex hello", "hello", "/ollama Explain CPUs",
+                              "Why?", "Any thoughts?", "exit")
+        self.assertIn("[Once: Codex]", out)
+        self.assertIn("[Once: Ollama]", out)
+        self.assertEqual(out.count("[Auto: Ollama]"), 2)
+        self.assertIn("[Auto: Codex]", out)
+        self.assertEqual(self.conn.ask.await_args_list[0].args[0][0]["content"], "hello")
+        self.assertEqual(self.local.call_args_list[1].args[1][-1]["content"], "Explain CPUs")
+        self.assertNotIn("local-only", str(self.conn.ask.await_args_list))
+
+    async def test_override_cannot_force_handoff(self):
+        out = await self.play("y", "Explain circuits", "/ollama Why?", "Why?",
+                              "/routing ollama", "Go deeper", "New topic: explain RAM", "exit")
+        self.assertEqual(out.count("needs the previous Codex chat"), 2)
+        self.assertEqual(self.conn.ask.await_count, 2)
+        self.assertEqual(len(self.conn.ask.await_args.args[0]), 3)
+        self.local.assert_called_once()
+        self.assertNotIn("cloud-only", str(self.local.call_args))
+
+    async def test_override_never_falls_back(self):
+        self.conn.server = None
+        self.status.return_value = Status.UNAVAILABLE
+        out = await self.play("y", "/codex hello", "/routing ollama", "Explain RAM", "exit")
+        self.assertEqual(out.count("unavailable or ineligible"), 2)
+        self.local.assert_not_called()
+        self.conn.ask.assert_not_called()
+
+    async def test_invalid_and_restricted_overrides_never_dispatch(self):
+        await self.play("y", "/codex", "/ollama", "/codex /share 1 question",
+                        "/codex   private example", "/codex read Falcon/README.md",
+                        "/routing codex hello", "/routing ollama", "/codex hello",
+                        "/routing codex", "my password is abc", "/routing off")
+        self.status.assert_not_called()
+        self.local.assert_not_called()
+        self.conn.ask.assert_not_called()

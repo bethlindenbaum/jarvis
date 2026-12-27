@@ -73,6 +73,18 @@ From the regular Ollama prompt, enter `/routing trial` and confirm. Both provide
 
 A switch starts fresh and discards the previous provider’s trial context. `/clear` resets trial context. `/routing off` or `exit` ends the trial and returns to your original Ollama chat. No trial dialogue goes into Wayne’s saved memories or recap. Tools and memory commands are unavailable inside the trial. Failed requests are never replayed automatically.
 
+### Choose a provider inside the trial
+
+| Command | Effect |
+| --- | --- |
+| `/routing ollama` | Keep trial messages on local Ollama. The existing Codex connection stays open. |
+| `/routing codex` | Keep sending ordinary trial messages to Codex. |
+| `/routing auto` | Let Wayne choose again. Each new trial starts here. |
+| `/routing status` | Show the current routing mode without sending anything. |
+| `/ollama Explain a CPU` or `/codex hello` | In auto mode, choose the provider for this message only. |
+
+A manual choice survives `/clear`. One-message choices return to automatic routing immediately. A related follow-up can still stay with the provider that answered. If a requested switch would strand a recognized follow-up, Wayne pauses. Restate the full question or choose the previous provider. An unavailable manual choice never falls back to another provider.
+
 ## Preview routing decisions
 
 Observation starts off. Enter `/routing observe on`, then try `hello`, `Any thoughts?` and `Why?`. After each ordinary reply, Wayne shows the suggested provider and the one that answered. Uncertain choices favor eligible Codex. Recognized follow-ups favor whoever actually answered. The preview assumes both providers are ready and ordinary cloud chat is allowed. It cannot authorize a transfer or check live availability.
