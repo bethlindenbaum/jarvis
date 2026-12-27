@@ -74,6 +74,8 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.3 complete.** [Structured proposals](../wayne/actions/planner.py) through `/propose` support a single approved read from a disposable Falcon workspace. Model responses are untrusted. Validate the schema and target, keep Codex transmission approval separate from local read approval, and never feed contents back into chat automatically.
 
+**13.3.1 complete.** A one-turn local file choice bridges a clarification to the temporary workspace preview. The model receives brief public Falcon descriptions. A selection never counts as approval. No pending choice crosses a topic change, command or provider switch.
+
 **Resume at 13.4.** Design a bounded engineering task against temporary files with independent verification. Establish separate consent for sharing selected contents before any model-assisted review. Keep personal projects and writes disconnected.
 
 | Step | Planned work |

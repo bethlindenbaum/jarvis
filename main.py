@@ -52,6 +52,7 @@ def confirm_change(key, old, new):
 
 
 action_history = ActionHistory()
+file_choice = None
 
 # Initialize conversation history
 messages = [
@@ -74,6 +75,10 @@ while True:
         user_input = input("You: ").strip()
     except EOFError:
         break
+    except KeyboardInterrupt:
+        file_choice = None
+        print("Input cancelled.")
+        continue
 
     if user_input.lower() == "exit":
         save_session(summary, messages[1:])
@@ -82,8 +87,12 @@ while True:
 
     if not user_input:
         continue
+    if file_choice is not None:
+        choice, file_choice = file_choice, None
+        if choice.handle(user_input):
+            continue
     if user_input.split()[0].casefold() == "/propose":
-        planner.local(user_input)
+        file_choice = planner.local(user_input)
         continue
     if handle_simulation(user_input, action_history):
         continue

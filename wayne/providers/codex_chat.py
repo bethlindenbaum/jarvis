@@ -178,6 +178,7 @@ async def dialogue_loop(connection, action_history=None):
         action_history = ActionHistory()
     pending = None
     history = []
+    file_choice = None
     held = handoff.HeldQuestion()
     note = None
     pairs_since_resume = 0
@@ -189,18 +190,24 @@ async def dialogue_loop(connection, action_history=None):
         except EOFError:
             return "exit"
         except KeyboardInterrupt:
+            file_choice = None
             print("Input cancelled.")
             continue
         if not text:
             continue
+        if file_choice is not None:
+            choice, file_choice = file_choice, None
+            if choice.handle(text):
+                continue
         if text.split()[0].casefold() == "/propose":
             question = planner.proposal_request(text)
-            if not question:
+            if not isinstance(question, str):
+                file_choice = question
                 continue
             if not connection.server:
                 print("Codex paused. Nothing sent.")
                 continue
-            print("Send the request below with Falcon/README.md and Falcon/src/alu.py as choices. No file contents.")
+            print("Send the request below with the two Falcon filenames and brief demo descriptions. No file contents.")
             print(question)
             if not confirm("Send this proposal request to Codex?"):
                 print("Nothing sent.")
@@ -213,7 +220,7 @@ async def dialogue_loop(connection, action_history=None):
                 await connection.close()
                 print("Proposal unavailable. Use /reconnect. Nothing was read.")
                 continue
-            planner.finish(question, suggestion)
+            file_choice = planner.finish(question, suggestion)
             continue
         if handle_simulation(text, action_history):
             continue

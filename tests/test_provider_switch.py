@@ -152,6 +152,14 @@ class SwitchingTests(unittest.TestCase):
         self.assertNotIn("Falcon/", str(state["messages"]))
         self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
 
+    def test_clarification_does_not_cross_provider_switches(self):
+        ask = "/propose Read the Falcon file."
+        state, out, calls = self.run_chat([ask, "/provider codex", "y", "the alu source",
+                                           ask, "/provider ollama", "the README", "exit"])
+        self.assertNotIn("Proposed local read", out)
+        self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
+        self.assertIn("the README", str(state["messages"]))
+
     def test_switch_clear_and_return(self):
         state, out, calls = self.run_chat([
             "private local text", "/provider codex", "yes", "/provider", "/memories",

@@ -50,6 +50,29 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Falcon", str(calls[-1]))
         self.assertIn("No ordinary request", out)
 
+    async def test_codex_clarification_stays_local_until_separate_approval(self):
+        clarify = Reply('{"action":"clarify"}', (1, 1), False)
+        command = "/propose Show me the file with the addition logic."
+        conn, out = await self.simulate(
+            [command, "y", "the alu source", "n", command, "y", "the alu source code", "y",
+             "new topic"], [clarify, clarify, OK])
+        self.assertEqual(out.count("Proposed local read: Falcon/src/alu.py"), 2)
+        self.assertEqual(out.count("def add8"), 1)
+        self.assertEqual(conn.ask.await_count, 3)
+        self.assertNotIn("the alu source", str(conn.ask.await_args_list))
+        self.assertNotIn("def add8", str(conn.ask.await_args_list))
+        self.assertEqual(conn.ask.await_args.args[0], [{"role": "user", "content": "new topic"}])
+
+    async def test_choice_expires_on_topic_change_cancel_clear_or_interrupt(self):
+        ask = "/propose Read the Falcon file."
+        for event in ("/cancel", "/clear", KeyboardInterrupt(), "What is a resistor?"):
+            with self.subTest(event=event):
+                conn, out = await self.simulate([ask, event, "the alu source"], [OK, OK])
+                self.assertNotIn("Proposed local read", out)
+                self.assertEqual(conn.ask.await_args.args[0][-1]["content"], "the alu source")
+                if event == "What is a resistor?":
+                    self.assertEqual(conn.ask.await_count, 2)
+
     async def test_proposal_timeout_is_not_replayed(self):
         conn, out = await self.simulate(
             ["/propose show me the code", "y", "/retry", "/reconnect", "next"],

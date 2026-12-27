@@ -54,7 +54,9 @@ Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/pyt
 
 ## Ask Wayne to propose a temporary file
 
-In Wayne, try `/propose Show me the file with the addition logic` or `/propose Show me the project overview document`. This is a standalone demo. It supplies the current request and two sample filenames to the selected model, without prior messages, handoffs or saved memories. Ollama uses the installed local chat model. In Codex mode review the request before sending it to OpenAI with the standard configured names and instructions. Use synthetic requests only.
+In Wayne, try `/propose Show me the file with the addition logic` or `/propose Show me the project overview document`. This is a standalone demo. It supplies the current request, two sample filenames and brief demo descriptions to the selected model, without prior messages, handoffs or saved memories. Ollama uses the installed local chat model. In Codex mode review the request before sending it to OpenAI with the standard configured names and instructions. Use synthetic requests only.
+
+To try a clarification, enter `/propose Read the Falcon file`, then `the ALU source` or `the README`. Wayne handles the selection locally and asks separately before reading. The same flow applies when the model requests clarification. Use `/cancel` or Ctrl+C to cancel. A new topic, command or provider switch ends the pending choice. Only the next nonblank reply is considered. Unrecognized conversation goes to the active chat provider.
 
 Wayne checks the proposed operation and exact target, creates the sample files in a temporary folder, then asks separately before reading one file. Check the proposed target, since a model can misinterpret your intent. Enter `y` to read once or press Enter to cancel. The folder is removed afterward. The terminal displays verified text locally. The proposal and contents stay outside chat, retries, recaps and the simulation-only `/actions` log.
 

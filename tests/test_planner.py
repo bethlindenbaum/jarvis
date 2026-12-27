@@ -48,3 +48,32 @@ class PlannerTests(TestCase):
             self.assertEqual(call.kwargs["purpose"], "proposal")
             self.assertNotIn("def add8", str(call))
             self.assertNotIn("wayne-falcon-", str(call))
+
+    def test_local_clarification_keeps_selection_and_contents_out_of_chat(self):
+        import runpy
+        from pathlib import Path
+
+        with patch("wayne.brain.generate", return_value=reply('{"action":"clarify"}')) as model, \
+                patch("wayne.memory.session_summary.save_session"), \
+                patch("builtins.input", side_effect=[
+                    "/propose Show me the file with the addition logic.", "the alu source", "y", "exit"]):
+            state = runpy.run_path(str(Path(__file__).resolve().parents[1] / "main.py"))
+        model.assert_called_once()
+        prompt = model.call_args.args[0][0]["content"]
+        self.assertIn("addition", prompt)
+        self.assertNotIn("def add8", prompt)
+        self.assertEqual(len(state["messages"]), 1)
+        self.assertIn("def add8", self.out.getvalue())
+
+    def test_file_choice_needs_explicit_single_target(self):
+        with patch.object(planner, "_preview_read") as preview:
+            for invalid in ("yes", "both", "the ALU and README", "the ALU source and delete it",
+                            "/cancel", "no", "never mind", "README yes"):
+                self.assertTrue(planner.FileChoice().handle(invalid))
+            self.assertFalse(planner.FileChoice().handle("How does a CPU work?"))
+            preview.assert_not_called()
+            for answer in ("the alu source", "ALU source code", "Falcon/src/alu.py", "alu.py"):
+                self.assertTrue(planner.FileChoice().handle(answer))
+                preview.assert_called_with("Falcon/src/alu.py")
+            self.assertTrue(planner.FileChoice().handle("the README please"))
+            preview.assert_called_with("Falcon/README.md")

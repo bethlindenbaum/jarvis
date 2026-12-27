@@ -1,4 +1,4 @@
-"""One isolated model suggestion for the disposable Falcon workspace."""
+"""Isolated model suggestions and local clarification for the Falcon demo."""
 import json
 from pathlib import Path
 import re
@@ -10,15 +10,54 @@ from .permissions import Decision
 from .requests import Notice, read_request
 from .workspace import BoundaryError, Workspace
 
+# Public demo metadata only. Never derive descriptions from file contents.
+_DESCRIPTIONS = {
+    "Falcon/README.md": "Project overview and documentation.",
+    "Falcon/src/alu.py": "Arithmetic logic unit source code implementing byte addition and carry.",
+}
 _RULES = """Classify one request in a fictional Falcon demo. Return only one JSON object.
 For a clear request to view one file, use {"action":"read","target":"exact listed path"}.
 For an unclear file or intent use {"action":"clarify"}.
 For any other operation, multiple actions, or mixed requests use {"action":"unsupported"}.
-Never grant approval or perform actions. The available filenames are """ + json.dumps(list(FILES))
+Never grant approval or perform actions. The available files and descriptions are """ + json.dumps(_DESCRIPTIONS)
 
 
-def proposal_request(text):
-    """Return a standalone prompt or stop locally on known unsupported requests."""
+class FileChoice:
+    """A pending choice carries no transcript, model response or approval."""
+
+    def __init__(self):
+        print("Which Falcon file do you mean, the README or the ALU source? "
+              "Reply with one file or /cancel.")
+
+    def handle(self, text):
+        """Consume the next answer locally, or let a new topic through."""
+        answer = " ".join(text.casefold().split()).rstrip(".!?")
+        if answer in {"/cancel", "cancel", "never mind", "nevermind", "no", "neither"}:
+            print("Proposal cancelled.")
+            return True
+        if text.startswith("/"):
+            return False
+        if answer in {"yes", "y", "both", "either", "the file"}:
+            print("No file selected. Start a new /propose request to try again.")
+            return True
+        # Full matches only. An answer cannot both select and authorize a file.
+        match = re.fullmatch(
+            r"(?:(?:i mean|i meant|show me|read|open|please) )?(?:the )?(?:falcon )?"
+            r"(falcon/src/alu\.py|alu(?:\.py| source(?: code)?| code)?|"
+            r"falcon/readme\.md|readme(?:\.md)?)(?: file)?(?:,? please)?", answer)
+        if match:
+            name = match[1]
+            target = "Falcon/README.md" if "readme" in name else "Falcon/src/alu.py"
+            _preview_read(target)
+            return True
+        if re.match(r"^(?:the )?(?:alu\b|readme\b|falcon/)", answer):
+            print("No single file selected. Proposal cancelled.")
+            return True
+        return False
+
+
+def proposal_request(text: str) -> str | FileChoice | None:
+    """Return an isolated question, a pending local choice, or no action."""
     parts = text.split(maxsplit=1)
     if len(parts) != 2 or len(parts[1].encode()) > 1024:
         print("Use /propose followed by one short Falcon file request.")
@@ -33,12 +72,11 @@ def proposal_request(text):
     if re.search(r"\balu\b", question, re.I) and re.search(r"\breadme\b", question, re.I):
         print("Choose one Falcon file at a time.")
         return None
-    if known is Notice.CLARIFY:
-        print("Specify one Falcon file, the README or the ALU source.")
-        return None
     if re.search(r"[/\\]", question) and not isinstance(known, str):
         print("For a path, use /propose read Falcon/src/alu.py or /propose read Falcon/README.md.")
         return None
+    if known is Notice.CLARIFY:
+        return FileChoice()
     return question
 
 
@@ -48,15 +86,14 @@ def _unique(pairs):
     return dict(pairs)
 
 
-def finish(request, reply):
+def finish(request: str, reply: brain.Reply) -> FileChoice | None:
     """Treat model text as untrusted data. Never display or execute raw output."""
     try:
         if reply.truncated or len(reply.text) > 512:
             raise ValueError
         plan = json.loads(reply.text, object_pairs_hook=_unique)
         if plan == {"action": "clarify"}:
-            print("Which Falcon file do you mean, the README or the ALU source?")
-            return
+            return FileChoice()
         if plan == {"action": "unsupported"}:
             print("Only a single Falcon read is supported. No action was taken.")
             return
@@ -108,10 +145,10 @@ def cloud_message(question):
     return [{"role": "user", "content": _RULES + "\nRequest: " + json.dumps(question)}]
 
 
-def local(text):
+def local(text: str) -> FileChoice | None:
     request = proposal_request(text)
-    if request is None:
-        return
+    if not isinstance(request, str):
+        return request
     try:
         reply = brain.generate([{"role": "system", "content": _RULES},
                                 {"role": "user", "content": request}],
@@ -119,4 +156,4 @@ def local(text):
     except (brain.ModelError, KeyboardInterrupt):
         print("Local proposal unavailable. Nothing was read.")
         return
-    finish(request, reply)
+    return finish(request, reply)
