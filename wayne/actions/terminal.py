@@ -35,6 +35,9 @@ def handle_simulation(text: str) -> bool:
         Outcome.DENIED: "Simulation cancelled.",
         Outcome.INVALID: "Proposal changed or expired. Simulation cancelled.",
         Outcome.UNVERIFIED: "Simulation result could not be verified.",
-        Outcome.SIMULATED: "Simulated read verified. No file was opened.",
+        Outcome.NOT_FOUND: "File not found in the simulated project.",
+        Outcome.SIMULATED: "Simulated read verified. Fictional contents follow.",
     }[result.outcome])
+    if result.outcome is Outcome.SIMULATED:
+        print(result.content)
     return True

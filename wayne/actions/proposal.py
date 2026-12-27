@@ -10,6 +10,7 @@ class Outcome(Enum):
     DENIED = "denied"
     INVALID = "changed or expired"
     UNVERIFIED = "unverified simulation"
+    NOT_FOUND = "not found"
     SIMULATED = "simulated"
 
 
@@ -40,6 +41,7 @@ class Proposal:
 class Result:
     proposal: Proposal
     outcome: Outcome
+    content: str | None = None
 
 
 class Simulation:
@@ -68,4 +70,6 @@ class Simulation:
         receipt = spec.simulate(proposal.target)
         if spec.verify(proposal.target, receipt) is not True:
             return Result(proposal, Outcome.UNVERIFIED)
-        return Result(proposal, Outcome.SIMULATED)
+        if receipt.content is None:
+            return Result(proposal, Outcome.NOT_FOUND)
+        return Result(proposal, Outcome.SIMULATED, receipt.content)

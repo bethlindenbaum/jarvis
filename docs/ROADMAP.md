@@ -54,7 +54,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **12.4 complete.** [Terminal preview](../wayne/actions/terminal.py) supports `/simulate read Falcon/src/alu.py` locally in either chat mode. Each request needs fresh approval. Refusal, interruption or a changed proposal cancels the simulation.
 
-**Resume at 12.5.** Exercise approved reads against a fictional in-memory project with known contents and missing files. Verify results against the intended target. Keep filesystem and desktop tools disconnected.
+**12.5 complete.** Approved reads show verified contents from [two fictional Falcon files](../wayne/actions/fixtures.py). Missing targets consume approval and return a separate outcome. No disk fallback, model calls or execution of sample code.
+
+**Resume at 12.6.** Test failure handling and verification when a simulator or result check raises an exception. Keep failed contents out of chat, consume approvals and ensure the next request still works.
 
 ## Step 13 · Codex integration and automatic provider switching
 

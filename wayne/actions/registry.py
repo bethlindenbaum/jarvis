@@ -5,6 +5,7 @@ import re
 from types import MappingProxyType
 from typing import Callable
 
+from .fixtures import FILES
 from .permissions import Permission
 
 
@@ -15,6 +16,11 @@ class Operation(Enum):
 @dataclass(frozen=True, slots=True)
 class SimulatedRead:
     target: str
+    content: str | None = None
+
+
+def _read(target: str) -> SimulatedRead:
+    return SimulatedRead(target, FILES.get(target))
 
 
 def _validate_file(target: str) -> None:
@@ -28,20 +34,22 @@ def _validate_file(target: str) -> None:
 
 def _verify_read(target: str, receipt: object) -> bool:
     return (type(receipt) is SimulatedRead and type(receipt.target) is str
-            and receipt.target == target)
+            and receipt.target == target
+            and (receipt.content is None or type(receipt.content) is str)
+            and receipt.content == FILES.get(target))
 
 
 @dataclass(frozen=True, slots=True)
 class ActionSpec:
     permission: Permission
     validate: Callable[[str], None]
-    simulate: Callable[[str], object]
+    simulate: Callable[[str], SimulatedRead]
     verify: Callable[[str, object], bool]
 
 
 ACTIONS = MappingProxyType({
     Operation.READ: ActionSpec(Permission.READ_ONE_FILE, _validate_file,
-                               SimulatedRead, _verify_read),
+                               _read, _verify_read),
 })
 
 

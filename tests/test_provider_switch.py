@@ -55,14 +55,17 @@ class SwitchingTests(unittest.TestCase):
 
     def test_simulation_is_local_in_both_modes(self):
         state, out, calls = self.run_chat([
-            "/simulate read Private/local.py", "y", "/history", "/provider codex", "y",
-            "/simulate read Private/cloud.py", KeyboardInterrupt(),
-            "/simulate read Private/cloud.py", "y", "hello", "/provider ollama", "exit"])
+            "/simulate read Falcon/README.md", "y", "/history", "/provider codex", "y",
+            "/simulate read Falcon/src/alu.py", KeyboardInterrupt(),
+            "/simulate read Falcon/src/alu.py", "y", "hello", "/provider ollama", "exit"])
         self.assertEqual(out.count("Simulated read verified"), 2)
         self.assertEqual(out.count("Simulation cancelled"), 1)
         self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
-        self.assertNotIn("Private/", str(calls))
-        self.assertNotIn("Private/", str(state["messages"]))
+        for fragment in ("Falcon/", "def add8", "# Falcon"):
+            self.assertNotIn(fragment, str(calls))
+            self.assertNotIn(fragment, str(state["messages"]))
+        self.assertEqual(out.count("def add8"), 1)
+        self.assertEqual(out.count("# Falcon"), 1)
         self.assertIn("Completed exchanges: 0", out)
 
     def test_switch_clear_and_return(self):

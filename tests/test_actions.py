@@ -125,3 +125,26 @@ class PermissionTests(TestCase):
                 session.propose(Operation.READ, "Falcon/alu.py")
         self.assertIs(session.decide(proposal, decision=Decision.APPROVE_ONCE).outcome,
                       Outcome.INVALID)
+
+
+class FictionalReadTests(TestCase):
+    def test_missing_file_consumes_approval(self):
+        session = Simulation()
+        proposal = session.propose(Operation.READ, "Falcon/missing.py")
+        result = session.decide(proposal, decision=Decision.APPROVE_ONCE)
+        self.assertIs(result.outcome, Outcome.NOT_FOUND)
+        self.assertIsNone(result.content)
+        self.assertIs(session.decide(proposal, decision=Decision.APPROVE_ONCE).outcome,
+                      Outcome.INVALID)
+
+    def test_corrupt_content_for_correct_target_is_withheld(self):
+        from unittest.mock import patch
+        from wayne.actions.registry import lookup, SimulatedRead
+
+        session = Simulation()
+        proposal = session.propose(Operation.READ, "Falcon/src/alu.py")
+        bad = replace(lookup(Operation.READ), simulate=lambda target: SimulatedRead(target, "wrong"))
+        with patch("wayne.actions.proposal.lookup", return_value=bad):
+            result = session.decide(proposal, decision=Decision.APPROVE_ONCE)
+        self.assertIs(result.outcome, Outcome.UNVERIFIED)
+        self.assertIsNone(result.content)
