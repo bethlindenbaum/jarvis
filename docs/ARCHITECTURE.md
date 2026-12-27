@@ -99,3 +99,16 @@ The simulation records the original operation and target separately from the pre
 2. Treat model proposals and file contents as untrusted. Validate every requested operation against the registry. Reject unsupported combinations without partial execution. Keep direct user approval separate from model output.
 3. Separate permission to read locally from permission to send data to Codex. Preview the exact selected content and destination. Test denial, retry, history and handoff isolation.
 4. Verify the actual result before reporting success. Keep writes, commands and deletion unavailable pending separate designs and tests.
+
+## Step 13.1 · Workspace preflight
+
+[Workspace](../wayne/actions/workspace.py) is internal and disconnected from both chat loops. Tests select a disposable folder explicitly. No real project has been selected. The initial policy targets macOS and requires an absolute directory with no symlink components. Directory descriptors anchor each lookup. A preview includes the root, exact relative path and byte count. Confirmation consumes the preview and checks the root and file identity, size and timestamps again.
+
+Initial conservative defaults allow common source and documentation extensions, ASCII path components, regular files with a single link on the same device and up to 128 KiB. Hidden paths and common credential names are rejected. Names alone cannot detect secrets. The UTF-8 and control-character check runs on supplied bytes only. Tests use synthetic bytes.
+
+### Consent and next integration
+
+1. The user selects a project. A model may propose a relative path but cannot select or expand the workspace.
+2. Preview the exact local target and request one direct decision. The current metadata check grants no subsequent right to open a path. The future reader must consume approval and check the opened descriptor in the same operation, verify it again after a bounded read and withhold changed or invalid data. Never reopen by pathname based on a prior successful check.
+3. Keep results local by default, outside model prompts, recaps and history. Cloud sharing remains unavailable. It will need a separate preview of the exact content, destination and purpose, with independent single-use approval. Neither switching providers nor approving a local read permits upload.
+4. For compound requests, validate all proposed operations before dispatch. Report unsupported parts and stop. Model output and file contents cannot grant permissions.

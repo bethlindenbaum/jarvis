@@ -68,7 +68,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 ## Step 13 · Codex integration and automatic provider switching
 
-**Resume at 13.1.** Design the read-only workspace boundary and separate local read consent from cloud sharing. Start with disposable fixtures. Plan structured action proposals and capability reporting for compound requests before enabling real project access.
+**13.1 complete.** [Workspace preflight](ARCHITECTURE.md#step-131--workspace-preflight) checks a selected root and relative file metadata in disposable tests. No file reader, cloud sharing or new terminal command is connected.
+
+**Resume at 13.2.** Implement and test a bounded read from an approved file descriptor in disposable workspaces first. Verify the opened file against the approved preview before and after reading. Keep the result local and leave real projects unselected until explicit approval.
 
 | Step | Planned work |
 | --- | --- |
