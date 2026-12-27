@@ -53,6 +53,8 @@ Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/pyt
 
 Enter `/simulate read Falcon/src/alu.py` in Wayne. The fictional project has two case-sensitive entries, `Falcon/src/alu.py` and `Falcon/README.md`. Both are strings in [fixtures.py](wayne/actions/fixtures.py). An approved read displays the matching sample text. Try `/simulate read Falcon/missing.py` for a missing file. Review the operation, exact target, permission level and one-use scope. Type `y` or `yes` to simulate once. Enter, Ctrl+C or any other answer cancels. Repeat the command to try again.
 
+If the simulated read fails or its result cannot be verified, Wayne withholds the contents. Run the command again and approve a fresh request to retry.
+
 The command runs locally in either provider mode. It never opens the named file or sends the preview or decision to a model. Use the exact slash command. Ordinary chat is still handled by the selected provider.
 
 ## Continue after a switch or restart

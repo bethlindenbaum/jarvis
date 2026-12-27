@@ -9,6 +9,7 @@ from .registry import Operation, lookup
 class Outcome(Enum):
     DENIED = "denied"
     INVALID = "changed or expired"
+    FAILED = "simulation failed"
     UNVERIFIED = "unverified simulation"
     NOT_FOUND = "not found"
     SIMULATED = "simulated"
@@ -67,9 +68,17 @@ class Simulation:
         spec = lookup(proposal.operation)
         if not can_simulate(spec.permission):
             return Result(proposal, Outcome.DENIED)
-        receipt = spec.simulate(proposal.target)
-        if spec.verify(proposal.target, receipt) is not True:
+        # Keep failures at the action boundary. Diagnostics can contain file text.
+        try:
+            receipt = spec.simulate(proposal.target)
+        except Exception:
+            return Result(proposal, Outcome.FAILED)
+        try:
+            if spec.verify(proposal.target, receipt) is not True:
+                return Result(proposal, Outcome.UNVERIFIED)
+            content = receipt.content
+        except Exception:
             return Result(proposal, Outcome.UNVERIFIED)
-        if receipt.content is None:
+        if content is None:
             return Result(proposal, Outcome.NOT_FOUND)
-        return Result(proposal, Outcome.SIMULATED, receipt.content)
+        return Result(proposal, Outcome.SIMULATED, content)

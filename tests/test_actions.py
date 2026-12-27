@@ -148,3 +148,28 @@ class FictionalReadTests(TestCase):
             result = session.decide(proposal, decision=Decision.APPROVE_ONCE)
         self.assertIs(result.outcome, Outcome.UNVERIFIED)
         self.assertIsNone(result.content)
+
+    def test_faults_consume_approval_and_require_a_fresh_decision(self):
+        from unittest.mock import Mock, patch
+        from wayne.actions.registry import lookup
+
+        for stage in ("simulate", "verify"):
+            with self.subTest(stage=stage):
+                session = Simulation()
+                target = "Falcon/src/alu.py"
+                request = session.propose(Operation.READ, target)
+                fault = Mock(side_effect=RuntimeError("private diagnostic"))
+                broken = replace(lookup(Operation.READ), **{stage: fault})
+                with patch("wayne.actions.proposal.lookup", return_value=broken):
+                    result = session.decide(request, decision=Decision.APPROVE_ONCE)
+                    self.assertIsNone(result.content)
+                    expected = Outcome.FAILED if stage == "simulate" else Outcome.UNVERIFIED
+                    self.assertIs(result.outcome, expected)
+                    retry = session.decide(request, decision=Decision.APPROVE_ONCE)
+                    self.assertIs(retry.outcome, Outcome.INVALID)
+                    fault.assert_called_once()
+                fresh = session.propose(Operation.READ, target)
+                self.assertIs(session.decide(fresh).outcome, Outcome.DENIED)
+                fresh = session.propose(Operation.READ, target)
+                self.assertIs(session.decide(fresh, decision=Decision.APPROVE_ONCE).outcome,
+                              Outcome.SIMULATED)

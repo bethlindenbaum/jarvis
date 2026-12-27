@@ -34,7 +34,8 @@ def handle_simulation(text: str) -> bool:
     print({
         Outcome.DENIED: "Simulation cancelled.",
         Outcome.INVALID: "Proposal changed or expired. Simulation cancelled.",
-        Outcome.UNVERIFIED: "Simulation result could not be verified.",
+        Outcome.FAILED: "Simulation failed. Run the command again to request a new approval.",
+        Outcome.UNVERIFIED: "Simulation result could not be verified. Contents withheld.",
         Outcome.NOT_FOUND: "File not found in the simulated project.",
         Outcome.SIMULATED: "Simulated read verified. Fictional contents follow.",
     }[result.outcome])

@@ -68,6 +68,28 @@ class SwitchingTests(unittest.TestCase):
         self.assertEqual(out.count("# Falcon"), 1)
         self.assertIn("Completed exchanges: 0", out)
 
+    def test_action_faults_are_local_and_chat_recovers(self):
+        from dataclasses import replace
+        from wayne.actions.registry import Operation, lookup
+
+        spec = lookup(Operation.READ)
+        command = "/simulate read Falcon/src/alu.py"
+        for stage, notice in (("simulate", "Simulation failed"), ("verify", "could not be verified")):
+            for start in ([], ["/provider codex", "y"]):
+                with self.subTest(stage=stage, start=start):
+                    fault = Mock(side_effect=RuntimeError("private diagnostic"))
+                    broken = replace(spec, **{stage: fault})
+                    with patch("wayne.actions.proposal.lookup", return_value=broken):
+                        state, out, calls = self.run_chat([*start, command, "y", "hello", "exit"])
+                    self.assertIn(notice, out)
+                    self.assertIn("cloud answer" if start else "local answer", out)
+                    fault.assert_called_once()
+                    for fragment in ("private diagnostic", "def add8", "Traceback"):
+                        self.assertNotIn(fragment, out)
+                    for fragment in ("private diagnostic", "def add8", "Falcon/", notice):
+                        self.assertNotIn(fragment, str(calls))
+                        self.assertNotIn(fragment, str(state["messages"]))
+
     def test_switch_clear_and_return(self):
         state, out, calls = self.run_chat([
             "private local text", "/provider codex", "yes", "/provider", "/memories",

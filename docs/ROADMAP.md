@@ -56,7 +56,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **12.5 complete.** Approved reads show verified contents from [two fictional Falcon files](../wayne/actions/fixtures.py). Missing targets consume approval and return a separate outcome. No disk fallback, model calls or execution of sample code.
 
-**Resume at 12.6.** Test failure handling and verification when a simulator or result check raises an exception. Keep failed contents out of chat, consume approvals and ensure the next request still works.
+**12.6 complete.** Simulation exceptions and failed result checks produce separate outcomes. No partial content or raw diagnostics enter chat. The decision is consumed before dispatch. Tests inject both failures in both terminal modes and verify recovery.
+
+**Resume at 12.7.** Stress-test unauthorized actions and approval reuse across repeated requests, cancellations and provider transitions. Keep all actions simulated.
 
 ## Step 13 · Codex integration and automatic provider switching
 
