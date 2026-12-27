@@ -69,6 +69,24 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("private", str(conn.ask.await_args.args))
         self.assertIn("No ordinary request", out)
 
+    async def test_held_question_survives_failed_share_without_replaying_it(self):
+        private = [dict(role="user", content="one-time private fact")]
+        with patch("config.CODEX_HISTORY_PAIRS", 1), \
+                patch("codex_chat.handoff.resume_note", return_value="old note"), \
+                patch("codex_chat.approved_request", return_value=private):
+            conn, out = await self.simulate(
+                ["/resume", "correction", "detour", "held question",
+                 "/share 1 explain", "/retry", "/resend", "/reconnect",
+                 "/resend", "y", "/resend", "/retry"],
+                [OK, OK, TimeoutError(), OK])
+        calls = [call.args[0] for call in conn.ask.await_args_list]
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(calls[2], private)
+        self.assertEqual([m["content"] for m in calls[3]],
+                         ["detour", "accepted", "held question"])
+        self.assertIn("Question still held", out)
+        self.assertIn("No held question", out)
+
     async def test_ctrl_c_preserves_session_and_restores_handler(self):
         previous = signal.getsignal(signal.SIGINT)
         async def interrupted(request):

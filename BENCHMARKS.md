@@ -218,3 +218,9 @@ The same safeguard runs before local summarization and when the Codex byte budge
 Four offline terminal tests in test_provider_switch.py use synthetic conversations and simulated providers. With the default 12-pair Codex window, a correction and 12 detours triggered one pause on the next question. Declining the preview, replacing the note and approving a second preview produced exactly one submission of that question with 9 V and no 5 V note. A 15-turn Ollama conversation with simulated window pressure rebuilt the question without the old note after confirmation.
 
 Clearing, discarding, changing topics and switching providers prevented later submission. No automatic routing was enabled. These tests measure request construction and isolation. The interruption can still be unnecessary, and a short follow-up may still need a refreshed note to make sense.
+
+## Step 11 readiness review · December 26, 2026
+
+All 114 offline tests and both live Ollama integration tests passed. The new recovery test combines a held question, a failed one-time share, a disconnected resend, reconnection and confirmation. Only the explicitly approved question and retained ordinary context went into the final request. The live checks kept the carry test planned and replaced blue with green through three summaries.
+
+One fresh four-turn synthetic terminal conversation per provider used temporary databases. Both gave a hint for a 4-bit unsigned counter starting at 14 and answered 15 after the starting value changed to 13 with two increments. For “And one more? Explain why in one sentence.” Codex explained the wrap to 0. Qwen repeated the previous calculation. This is one observed follow-up error, not an estimated failure rate. No prompt changes or repeat tuning. Keep manual choice and require explicit targets and approvals independent of model interpretation for future actions. Ready for simulated action tests, with no real permissions granted.
