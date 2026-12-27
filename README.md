@@ -35,6 +35,7 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 
 | Command | What it shows or changes |
 | --- | --- |
+| `/simulate read Falcon/src/alu.py` | Preview a fictional file read locally in either chat mode |
 | `/provider` | Active chat provider and model |
 | `/provider codex` | Confirm a fresh text-only Codex chat |
 | `/provider ollama` | Return to a fresh local chat |
@@ -47,6 +48,12 @@ For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `M
 | `exit` | Attempts to summarize the conversation and closes Wayne |
 
 Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/python -m wayne.memory.database --help` for manual memory management.
+
+## Try a simulated action
+
+Enter `/simulate read Falcon/src/alu.py` in Wayne. The project and file are fictional. Review the operation, exact target, permission level and one-use scope. Type `y` or `yes` to simulate once. Enter, Ctrl+C or any other answer cancels. Repeat the command to try again.
+
+The command runs locally in either provider mode. It never opens the named file or sends the preview or decision to a model. Use the exact slash command. Ordinary chat is still handled by the selected provider.
 
 ## Continue after a switch or restart
 

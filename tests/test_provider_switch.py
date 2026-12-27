@@ -53,6 +53,18 @@ class SwitchingTests(unittest.TestCase):
             state = runpy.run_path(str(Path(__file__).resolve().parents[1] / "main.py"))
         return state, out.getvalue(), server.call.call_args_list
 
+    def test_simulation_is_local_in_both_modes(self):
+        state, out, calls = self.run_chat([
+            "/simulate read Private/local.py", "y", "/history", "/provider codex", "y",
+            "/simulate read Private/cloud.py", KeyboardInterrupt(),
+            "/simulate read Private/cloud.py", "y", "hello", "/provider ollama", "exit"])
+        self.assertEqual(out.count("Simulated read verified"), 2)
+        self.assertEqual(out.count("Simulation cancelled"), 1)
+        self.assertEqual(sum(c.args[0] == "thread/sample" for c in calls), 1)
+        self.assertNotIn("Private/", str(calls))
+        self.assertNotIn("Private/", str(state["messages"]))
+        self.assertIn("Completed exchanges: 0", out)
+
     def test_switch_clear_and_return(self):
         state, out, calls = self.run_chat([
             "private local text", "/provider codex", "yes", "/provider", "/memories",

@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import config
+from wayne.actions.terminal import handle_simulation
 from wayne.memory import handoff
 from wayne.brain import ModelError, Reply
 from wayne.providers.codex_adapter import open_server
@@ -181,10 +182,14 @@ async def dialogue_loop(connection):
         status = "Codex" if connection.server else "Codex paused"
         try:
             text = input(f"You [{status}]: ").strip()
+        except EOFError:
+            return "exit"
         except KeyboardInterrupt:
             print("Input cancelled.")
             continue
         if not text:
+            continue
+        if handle_simulation(text):
             continue
         if text.casefold() == "/resend" and held.text and not connection.server:
             print("Question still held. Use /reconnect before /resend.")
@@ -246,7 +251,7 @@ async def dialogue_loop(connection):
                 if not request:
                     continue
             elif text.startswith("/") and command not in ("/memory", "/memories"):
-                print("Use /memories, /share ID question or /provider ollama. No message sent.")
+                print("Use /memories, /simulate, /share ID question or /provider ollama. No message sent.")
                 continue
             elif handle_local(text):
                 continue

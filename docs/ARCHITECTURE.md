@@ -80,4 +80,4 @@ The [registry](../wayne/actions/registry.py) declares a specific permission for 
 | Destructive | Delete one file | Blocked |
 | Unknown | Missing or unrecognized permission | Blocked |
 
-The simulation checks permission before proposing and again before dispatch. A decision consumes the pending proposal even on denial. Only the internal `Decision.APPROVE_ONCE` event is accepted. The future interface must create that event from a direct user decision. It must never translate model output into approval. No live tools or terminal approval flow are connected.
+The simulation checks permission before proposing and again before dispatch. A decision consumes the pending proposal even on denial. Only the internal `Decision.APPROVE_ONCE` event is accepted. The local terminal handler creates the event only from a direct affirmative answer at the simulation prompt. It never translates model output into approval. No live action tools are connected.

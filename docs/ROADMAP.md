@@ -52,7 +52,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **12.3 complete.** [Permission levels](../wayne/actions/permissions.py) classify reads, desktop interaction, modification, execution and deletion. Only a simulated single-file read is eligible. Check permission at proposal and decision time. Only the internal one-use approval event can allow it. Model text, booleans and unknown permissions are rejected.
 
-**Resume at 12.4.** Add a user-facing preview and approval flow for simulated actions. Show the exact target, operation, permission level and scope. Cancel safely on refusal, interruption or a changed proposal. Keep real tools disconnected.
+**12.4 complete.** [Terminal preview](../wayne/actions/terminal.py) supports `/simulate read Falcon/src/alu.py` locally in either chat mode. Each request needs fresh approval. Refusal, interruption or a changed proposal cancels the simulation.
+
+**Resume at 12.5.** Exercise approved reads against a fictional in-memory project with known contents and missing files. Verify results against the intended target. Keep filesystem and desktop tools disconnected.
 
 ## Step 13 · Codex integration and automatic provider switching
 

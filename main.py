@@ -1,5 +1,6 @@
 import asyncio
 import config
+from wayne.actions.terminal import handle_simulation
 from wayne.memory import handoff
 import re
 
@@ -65,7 +66,10 @@ pairs_since_resume = 0
 
 
 while True:
-    user_input = input("You: ").strip()
+    try:
+        user_input = input("You: ").strip()
+    except EOFError:
+        break
 
     if user_input.lower() == "exit":
         save_session(summary, messages[1:])
@@ -73,6 +77,8 @@ while True:
         break
 
     if not user_input:
+        continue
+    if handle_simulation(user_input):
         continue
 
     user_input = held.resolve(user_input, "Ollama", note)
@@ -150,7 +156,7 @@ while True:
 
     if user_input.startswith("/"):
         print("Unknown command. Available commands are /memory, /memories, "
-              "/summary, /history, /context, /tokens, /handoff, /resume, /provider, /clear and exit.")
+              "/summary, /history, /context, /tokens, /handoff, /resume, /simulate, /provider, /clear and exit.")
         continue
 
     # Transcript lookups are read-only, like /history. Quoting a message
