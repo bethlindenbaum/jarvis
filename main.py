@@ -59,6 +59,7 @@ exchange_costs = []
 summary = ""
 history_trimmed = False
 preferences = Preferences()
+held = handoff.HeldQuestion()
 note = None
 pairs_since_resume = 0
 
@@ -72,6 +73,10 @@ while True:
         break
 
     if not user_input:
+        continue
+
+    user_input = held.resolve(user_input, "Ollama", note)
+    if user_input is None:
         continue
 
     if user_input.lower() in {"/memory", "/memories"}:
@@ -130,6 +135,7 @@ while True:
 
     if command == "/clear":
         # Keep the system prompt and discard all conversation turns.
+        held = handoff.HeldQuestion()
         messages = messages[:1]
         note = None
         exchange_costs.clear()
@@ -218,6 +224,7 @@ while True:
         continue
 
     if note and handoff.expired(pairs_since_resume, len(exchange_costs) - dropped):
+        held.text = user_input
         note = None
         continue
 

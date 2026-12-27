@@ -173,6 +173,7 @@ def bounded_request(history, text, note):
 async def dialogue_loop(connection):
     pending = None
     history = []
+    held = handoff.HeldQuestion()
     note = None
     pairs_since_resume = 0
     context = usage = None
@@ -183,9 +184,15 @@ async def dialogue_loop(connection):
         except KeyboardInterrupt:
             print("Input cancelled.")
             continue
-        command = " ".join(text.casefold().split())
         if not text:
             continue
+        if text.casefold() == "/resend" and held.text and not connection.server:
+            print("Question still held. Use /reconnect before /resend.")
+            continue
+        text = held.resolve(text, "Codex", note)
+        if text is None:
+            continue
+        command = " ".join(text.casefold().split())
         if command == "exit":
             return "exit"
         if command == "/provider ollama":
@@ -250,6 +257,7 @@ async def dialogue_loop(connection):
                 request = bounded_request(history, text, note)
                 # With a note, the first and last items surround complete pairs.
                 if note and request and handoff.expired(pairs_since_resume, (len(request) - 2) // 2):
+                    held.text = text
                     note = pending = None
                     continue
             if not request or len(json.dumps(request, ensure_ascii=False).encode()) > config.CODEX_DIALOGUE_BYTES:

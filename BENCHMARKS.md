@@ -212,3 +212,9 @@ Separate boundary probe using the default 12 pairs and the same simulated termin
 The Step 11.6 voltage probe now runs in test_provider_switch.py at the configured history limit. Before the change the final question was sent with only the old note. Now the last submitted request still includes the correction. Wayne stops before submitting the next question, unloads the active note and leaves the saved copy intact. A subsequent request omits the note. Declining a reload does not reset the limit.
 
 The same safeguard runs before local summarization and when the Codex byte budget fills early. Trimming exchanges from before approval is allowed. These tests use simulated providers and inspect requests, not answer quality. The safeguard does not detect semantic corrections, erase older model replies or validate a note the user approves again.
+
+## Step 11.8 · Recovering a question after a handoff expires
+
+Four offline terminal tests in test_provider_switch.py use synthetic conversations and simulated providers. With the default 12-pair Codex window, a correction and 12 detours triggered one pause on the next question. Declining the preview, replacing the note and approving a second preview produced exactly one submission of that question with 9 V and no 5 V note. A 15-turn Ollama conversation with simulated window pressure rebuilt the question without the old note after confirmation.
+
+Clearing, discarding, changing topics and switching providers prevented later submission. No automatic routing was enabled. These tests measure request construction and isolation. The interruption can still be unnecessary, and a short follow-up may still need a refreshed note to make sense.

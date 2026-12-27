@@ -243,6 +243,58 @@ class SwitchingTests(unittest.TestCase):
         self.assertNotIn("5 V", str(state["last_context"]))
         self.assertIn("9 V", state["last_context"][-1]["content"])
 
+    def test_long_chat_resend_after_refresh_is_explicit_and_once(self):
+        _, out, calls = self.run_chat([
+            "/handoff Supply is 5 V", "y", "/provider codex", "y", "/resume", "y",
+            "Correction. Supply is 9 V",
+            *(f"detour {i}" for i in range(config.CODEX_HISTORY_PAIRS)),
+            "Which voltage should I use?", "/retry", "/resend", "n",
+            "/handoff Supply is 9 V", "y", "/resume", "y", "/resend", "y",
+            "/resend", "exit"])
+        prompts = [c.kwargs["prompt"] for c in calls if c.args[0] == "thread/sample"]
+        self.assertEqual(len(prompts), config.CODEX_HISTORY_PAIRS + 2)
+        self.assertIn("No ordinary request to retry", out)
+        self.assertEqual(out.count("Held question: Which voltage"), 2)
+        self.assertIn("No held question", out)
+        self.assertIn("Which voltage", prompts[-1])
+        self.assertNotIn("Which voltage", str(prompts[:-1]))
+        self.assertIn("9 V", prompts[-1])
+        self.assertNotIn("5 V", prompts[-1])
+
+    def test_held_question_never_crosses_boundaries(self):
+        for action in ("/clear", "/discard", "new subject", "/provider ollama"):
+            with self.subTest(action=action), patch.object(config, "CODEX_HISTORY_PAIRS", 1):
+                state, out, calls = self.run_chat([
+                    "/handoff Old note", "y", "/provider codex", "y", "/resume", "y",
+                    "correction", "detour", "unsent private question", action, "/resend", "exit"])
+                self.assertIn("No held question", out)
+                self.assertNotIn("unsent private question", str(calls))
+                self.assertNotIn("unsent private question", str(state["messages"]))
+
+    def test_local_held_question_rebuilt_without_note(self):
+        with patch("memory.select_window", side_effect=[0] * 15 + [1, 1, 1, 1]), \
+                patch("memory.update_summary", return_value=""):
+            state, out, calls = self.run_chat([
+                "/handoff Old note", "y", "/resume", "y",
+                *(f"detour {i}" for i in range(15)), "What next?", "/resend", "y",
+                "/resend", "exit"])
+        self.assertIn("No active handoff", out)
+        self.assertIn("No held question", out)
+        self.assertEqual(state["last_context"][-1]["content"], "What next?")
+        self.assertNotIn("Old note", str(state["last_context"]))
+        self.assertFalse(calls)
+
+    def test_local_held_question_cannot_reach_cloud_or_restart(self):
+        with patch("memory.select_window", side_effect=[0, 1, 1]), \
+                patch("memory.update_summary", return_value=""):
+            _, out, calls = self.run_chat([
+                "/handoff Local note", "y", "/resume", "y", "correction", "local secret",
+                "/provider codex", "y", "/resend", "hello", "/provider ollama", "/resend", "exit"])
+        self.assertEqual(out.count("No held question"), 2)
+        self.assertNotIn("local secret", str(calls))
+        _, out, _ = self.run_chat(["/resend", "exit"])
+        self.assertIn("No held question", out)
+
     def test_bounded_dialogue_keeps_complete_pairs(self):
         with patch.object(config, "CODEX_HISTORY_PAIRS", 1):
             _, out, calls = self.run_chat(["/provider codex", "y", "old", "new", "latest", "exit"])

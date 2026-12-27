@@ -42,7 +42,13 @@ Ask “Where did we leave off?” to retrieve the last recap. Use `.venv/bin/pyt
 
 Only the note carries over. The preview excludes assistant replies and Codex-mode local lookups and one-time shares. Local Ollama messages can contain personal details, so review the preview carefully. A declined save or resume leaves the prior state unchanged.
 
-If a decision changes, write a self-contained replacement such as `/handoff Finch now uses a 9 V supply. Voltage test still pending.` Then run `/resume` and approve it again. Saving alone leaves the old note active. If either provider would drop an exchange since you loaded the note, Wayne unloads it and stops before sending your question. This can happen even if the exchange was unrelated. Review the note before reloading it, or retype the question with the details you need. Unloading leaves existing chat replies and the saved copy intact.
+If a decision changes, write a self-contained replacement such as `/handoff Finch now uses a 9 V supply. Voltage test still pending.` Then run `/resume` and approve it again. Saving alone leaves the old note active. If either provider would drop an exchange since you loaded the note, Wayne unloads it and stops before sending your question. This can happen even if the exchange was unrelated. Wayne holds the unsent question in memory for this provider session. Unloading leaves existing chat replies and the saved copy intact.
+
+### Recover an interrupted question
+
+- Use `/resend` to preview the held question and active note, then confirm to submit with the current context. Declining keeps the question available. You can update the note with `/handoff` and approve it with `/resume` first.
+- Use `/discard` to forget the held question. A new chat message, clearing, switching providers or exiting also discards it. The held text does not enter history until submitted.
+- `/retry` is separate. It repeats a failed Codex request that may already have reached the server.
 
 ## Optional Codex text chat
 

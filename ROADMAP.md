@@ -42,7 +42,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **11.7 complete.** Both providers unload the active handoff and stop before a request would omit an exchange since approval. [Boundary tests](BENCHMARKS.md) cover corrections, declined reloads, byte pressure and local summarization.
 
-**Resume at 11.8.** Evaluate the interruption in longer synthetic conversations. Consider how to preserve the pending question for explicit resubmission without automatic sharing or saving. Review the Step 11 experience before moving to actions.
+**11.8 complete.** [Interruption tests](BENCHMARKS.md) cover review and optional submission of a held question on both providers. Step 11 keeps provider choice manual and handoffs explicit. The conservative stop can interrupt an unrelated detour. Collect Beth's feedback before further voice or routing changes.
+
+**Resume at 12.1.** Define a proposed action, its exact target, permission scope and outcome. Start with simulated actions and tests for denial, changed targets and single-use approvals before connecting real tools.
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.
 

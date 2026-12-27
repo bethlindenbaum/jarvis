@@ -8,6 +8,36 @@ from local_recall import confirm
 LIMIT = 800
 
 
+class HeldQuestion:
+    """One unsent user message scoped to a single provider session."""
+
+    def __init__(self):
+        self.text = None
+
+    def resolve(self, text, provider, note):
+        command = text.casefold()
+        if command == "/resend":
+            if not self.text:
+                print("No held question.")
+                return None
+            print("Held question:", self.text)
+            if note:
+                print("Active handoff:", note)
+            else:
+                print("No active handoff. Earlier context may be missing.")
+            if not confirm(f"Submit this question to {provider} with current context?"):
+                print("Nothing sent. Use /resend to review again or /discard to forget it.")
+                return None
+            text = self.text
+        elif command == "/discard":
+            print("Held question discarded." if self.text else "No held question.")
+            self.text = None
+            return None
+        if not text.startswith("/") or command == "/clear":
+            self.text = None
+        return text
+
+
 def expired(pairs_since_resume, retained_pairs):
     """An omitted turn may override the note. Stop before submitting the question."""
     if retained_pairs >= pairs_since_resume:
@@ -15,7 +45,8 @@ def expired(pairs_since_resume, retained_pairs):
     print("Handoff unloaded because recent context would be lost. "
           "Your question was not sent. The saved note is unchanged. "
           "Use /handoff to update it and /resume to approve it, "
-          "or resend your question without the note.")
+          "if needed. Use /resend to review the question or /discard to forget it. "
+          "A new chat message discards it.")
     return True
 
 
