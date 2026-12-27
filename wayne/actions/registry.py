@@ -5,13 +5,11 @@ import re
 from types import MappingProxyType
 from typing import Callable
 
+from .permissions import Permission
+
 
 class Operation(Enum):
     READ = "read"
-
-
-class Permission(Enum):
-    READ_ONE_FILE = "read one project file"
 
 
 @dataclass(frozen=True, slots=True)

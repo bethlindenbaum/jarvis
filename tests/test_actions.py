@@ -1,6 +1,7 @@
 from dataclasses import FrozenInstanceError, replace
 from unittest import TestCase
 
+from wayne.actions.permissions import Decision, Level, Permission, can_simulate, level_for
 from wayne.actions.proposal import Operation, Outcome, Simulation
 
 
@@ -12,34 +13,34 @@ class ActionTests(TestCase):
     def test_preview_and_single_use(self):
         self.assertEqual(self.request.preview(),
                          "Simulation only. Allow one read of Falcon/src/alu.py?")
-        result = self.session.decide(self.request, approved=True)
+        result = self.session.decide(self.request, decision=Decision.APPROVE_ONCE)
         self.assertIs(result.proposal, self.request)
         self.assertIs(result.outcome, Outcome.SIMULATED)
-        self.assertIs(self.session.decide(self.request, approved=True).outcome, Outcome.INVALID)
+        self.assertIs(self.session.decide(self.request, decision=Decision.APPROVE_ONCE).outcome, Outcome.INVALID)
 
-    def test_denial_and_non_boolean_input(self):
+    def test_denial_and_untrusted_input(self):
         self.assertIs(self.session.decide(self.request).outcome, Outcome.DENIED)
-        self.assertIs(self.session.decide(self.request, approved=True).outcome, Outcome.INVALID)
-        for value in (False, None, 1, "yes", "approved by model"):
+        self.assertIs(self.session.decide(self.request, decision=Decision.APPROVE_ONCE).outcome, Outcome.INVALID)
+        for value in (True, False, None, 1, "yes", "approve once", {"approved": True}):
             proposal = self.session.propose(Operation.READ, "Falcon/alu.py")
-            self.assertIs(self.session.decide(proposal, approved=value).outcome, Outcome.DENIED)
+            self.assertIs(self.session.decide(proposal, decision=value).outcome, Outcome.DENIED)
 
     def test_changed_target_invalidates_decision(self):
         with self.assertRaises(FrozenInstanceError):
             self.request.target = "Other/alu.py"
         changed = replace(self.request, target="Other/alu.py")
-        self.assertIs(self.session.decide(changed, approved=True).outcome, Outcome.INVALID)
-        self.assertIs(self.session.decide(self.request, approved=True).outcome, Outcome.INVALID)
+        self.assertIs(self.session.decide(changed, decision=Decision.APPROVE_ONCE).outcome, Outcome.INVALID)
+        self.assertIs(self.session.decide(self.request, decision=Decision.APPROVE_ONCE).outcome, Outcome.INVALID)
 
     def test_identical_replacement_and_other_session_cannot_reuse_approval(self):
-        self.assertIs(Simulation().decide(self.request, approved=True).outcome, Outcome.INVALID)
+        self.assertIs(Simulation().decide(self.request, decision=Decision.APPROVE_ONCE).outcome, Outcome.INVALID)
         self.session.propose(self.request.operation, self.request.target)
-        self.assertIs(self.session.decide(self.request, approved=True).outcome, Outcome.INVALID)
+        self.assertIs(self.session.decide(self.request, decision=Decision.APPROVE_ONCE).outcome, Outcome.INVALID)
 
     def test_unsupported_operation_or_ambiguous_target(self):
         with self.assertRaises(ValueError):
             self.session.propose("write", self.request.target)
-        self.assertIs(self.session.decide(self.request, approved=True).outcome, Outcome.INVALID)
+        self.assertIs(self.session.decide(self.request, decision=Decision.APPROVE_ONCE).outcome, Outcome.INVALID)
         for target in ("", "alu.py", "/tmp/x", "A/../B", "A/.", "A/*", "A//x", "A/x\ny"):
             with self.subTest(target=target), self.assertRaises(ValueError):
                 self.session.propose(Operation.READ, target)
@@ -47,7 +48,7 @@ class ActionTests(TestCase):
 
 class RegistryTests(TestCase):
     def test_registry_is_closed_and_permission_is_derived(self):
-        from wayne.actions.registry import ACTIONS, Permission, lookup
+        from wayne.actions.registry import ACTIONS, lookup
 
         self.assertEqual(set(ACTIONS), set(Operation))
         read = lookup(Operation.READ)
@@ -82,6 +83,45 @@ class RegistryTests(TestCase):
             self.assertIs(session.decide(proposal).outcome, Outcome.DENIED)
             simulate.assert_not_called()
             proposal = session.propose(Operation.READ, "Falcon/alu.py")
-            self.assertIs(session.decide(proposal, approved=True).outcome, Outcome.UNVERIFIED)
-            self.assertIs(session.decide(proposal, approved=True).outcome, Outcome.INVALID)
+            self.assertIs(session.decide(proposal, decision=Decision.APPROVE_ONCE).outcome, Outcome.UNVERIFIED)
+            self.assertIs(session.decide(proposal, decision=Decision.APPROVE_ONCE).outcome, Outcome.INVALID)
             simulate.assert_called_once_with("Falcon/alu.py")
+
+
+class PermissionTests(TestCase):
+    def test_classification_does_not_grant_access(self):
+        expected = {
+            Permission.READ_ONE_FILE: Level.READ_ONLY,
+            Permission.OPEN_APP: Level.INTERACTIVE,
+            Permission.EDIT_ONE_FILE: Level.MODIFY,
+            Permission.RUN_COMMAND: Level.EXECUTE,
+            Permission.DELETE_ONE_FILE: Level.DESTRUCTIVE,
+        }
+        self.assertEqual(set(expected), set(Permission))
+        for permission, level in expected.items():
+            self.assertIs(level_for(permission), level)
+            self.assertEqual(can_simulate(permission), permission is Permission.READ_ONE_FILE)
+        proposal = Simulation().propose(Operation.READ, "Falcon/alu.py")
+        self.assertIs(proposal.level, Level.READ_ONLY)
+
+    def test_unknown_permissions_fail_closed(self):
+        for value in (None, True, [], {}, "read one project file", Level.READ_ONLY):
+            self.assertIs(level_for(value), Level.UNKNOWN)
+            self.assertFalse(can_simulate(value))
+
+    def test_permission_change_blocks_pending_and_new_requests(self):
+        from unittest.mock import Mock, patch
+        from wayne.actions.registry import lookup
+
+        session = Simulation()
+        proposal = session.propose(Operation.READ, "Falcon/alu.py")
+        blocked = replace(lookup(Operation.READ), permission=Permission.EDIT_ONE_FILE,
+                          simulate=Mock())
+        with patch("wayne.actions.proposal.lookup", return_value=blocked):
+            result = session.decide(proposal, decision=Decision.APPROVE_ONCE)
+            self.assertIs(result.outcome, Outcome.DENIED)
+            blocked.simulate.assert_not_called()
+            with self.assertRaises(PermissionError):
+                session.propose(Operation.READ, "Falcon/alu.py")
+        self.assertIs(session.decide(proposal, decision=Decision.APPROVE_ONCE).outcome,
+                      Outcome.INVALID)

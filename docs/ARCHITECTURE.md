@@ -66,3 +66,18 @@ Use a separate, cancellable job for coding tasks. Bind an explicitly selected pr
 Start with authorized read-only investigation. Show the proposed diff and affected paths. Bind approval to that exact change and current file contents. Denial, cancellation, a changed file or an unexpected request stops execution. Apply only the reviewed change through a scoped executor. Check the resulting diff and report which tests actually ran. A model's claim of success is insufficient.
 
 Use the same action registry for terminal, speech and gesture input. Each action declares its target, required permission, executor and result check. For example, a window move succeeds only after checking its resulting position. Keep model output separate from approval events.
+
+## Step 12.3 · Permission policy
+
+The [registry](../wayne/actions/registry.py) declares a specific permission for each operation. The [policy](../wayne/actions/permissions.py) classifies that permission and independently checks eligibility. Levels are descriptive. Approval at one level never grants access to another operation.
+
+| Level | Example scope | Current policy |
+| --- | --- | --- |
+| Read only | Read one fictional project file | Simulate once after approval |
+| Desktop interaction | Open one application | Blocked |
+| Modify data | Edit one file | Blocked |
+| Execute code | Run one command | Blocked |
+| Destructive | Delete one file | Blocked |
+| Unknown | Missing or unrecognized permission | Blocked |
+
+The simulation checks permission before proposing and again before dispatch. A decision consumes the pending proposal even on denial. Only the internal `Decision.APPROVE_ONCE` event is accepted. The future interface must create that event from a direct user decision. It must never translate model output into approval. No live tools or terminal approval flow are connected.

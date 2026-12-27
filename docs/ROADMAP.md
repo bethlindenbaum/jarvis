@@ -50,7 +50,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **12.2 complete.** The [action registry](../wayne/actions/registry.py) defines a single simulated file read. The entry declares the required permission, target validation, simulator and verification check. An unrecognized operation cannot create a proposal. A mismatched simulation result consumes approval and returns an unverified outcome.
 
-**Resume at 12.3.** Define permission levels and the rules for each action. Deny unsupported permissions by default, keep decisions separate from model output and retain single-use approval for the exact target. Keep real tools disconnected.
+**12.3 complete.** [Permission levels](../wayne/actions/permissions.py) classify reads, desktop interaction, modification, execution and deletion. Only a simulated single-file read is eligible. Check permission at proposal and decision time. Only the internal one-use approval event can allow it. Model text, booleans and unknown permissions are rejected.
+
+**Resume at 12.4.** Add a user-facing preview and approval flow for simulated actions. Show the exact target, operation, permission level and scope. Cancel safely on refusal, interruption or a changed proposal. Keep real tools disconnected.
 
 ## Step 13 · Codex integration and automatic provider switching
 
