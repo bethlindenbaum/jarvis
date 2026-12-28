@@ -1,5 +1,9 @@
 # Wayne architecture
 
+## Native sessions · Step 13.11
+
+[Native terminal](../wayne/native/terminal.py) → local catalog and preview → approved new, copy, fork or resume → saved Codex thread. Native bypasses sampling and routing. Only Wayne-owned threads with a matching completed turn can be reopened directly. [Tests, privacy and limitations](STEP_13_11.md).
+
 ## Interactive sessions · Step 13.9
 
 The [mode selector](../wayne/routing/modes.py) offers Efficiency on interactive startup. A session begins only after cloud approval or explicit Private selection. Private never connects to Codex. The original local terminal remains available. [Evaluation and decisions](STEP_13_9.md) explain the tradeoffs.

@@ -11,3 +11,8 @@ __pycache__/
 # Local benchmark transcripts and measurements
 /benchmark_results/
 /data/codex-starter-id
+
+# Native thread IDs and writer lock
+/data/native.json
+/data/native.tmp
+/data/native.lock

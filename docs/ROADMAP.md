@@ -112,7 +112,7 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.10.1–13.10.10 study complete.** [Agent continuity and tool trials](STEP_13_10.md) verified synthetic resume, saved branching, natural tool selection and temporary project diagnosis. Existing modes are unchanged.
 
-**Proposed 13.11.** Investigate identity context, then build a local thread picker and approved read-only preview before enabling personal continuation.
+**13.11.1–13.11.10 complete.** [Opt-in native sessions](STEP_13_11.md) support reviewed excerpts and direct resume or fork for unchanged Wayne threads. Identity provenance remains open. Efficiency stays the startup offer.
 
 **Proposed 14.1.** Establish a simulated desktop action contract and verification boundary. No real desktop authority has been added.
 

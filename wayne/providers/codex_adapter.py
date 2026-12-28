@@ -188,6 +188,7 @@ class Conversation:
                 answer = "\n".join(answers)
                 self.first_text_s = first
                 self.elapsed_s = monotonic() - start
+                self.completed_turn = turn
                 return answer
             if data.get("turnId") != turn:
                 continue

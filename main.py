@@ -78,6 +78,13 @@ if __name__ == "__main__":
     from wayne.routing.trial import run
 
     initial_mode = startup(sys.argv[1:], interactive=sys.stdin.isatty())
+    if initial_mode == "native":
+        from wayne.native.terminal import run as native_run
+        try:
+            asyncio.run(native_run())
+        except KeyboardInterrupt:
+            print("Native session closed. Check saved history before retrying.")
+        raise SystemExit
     if initial_mode != "local":
         outcome = asyncio.run(run(initial_mode, action_history))
         if outcome == "exit" or initial_mode == "private":

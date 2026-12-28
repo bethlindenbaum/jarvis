@@ -19,11 +19,11 @@ def preferences(profile):
 def startup(argv, *, interactive):
     """Piped commands keep legacy behavior unless a mode is explicitly selected."""
     parser = argparse.ArgumentParser(description="Wayne terminal assistant")
-    parser.add_argument("--mode", choices=("local", *PROFILES),
+    parser.add_argument("--mode", choices=("local", "native", *PROFILES),
                         help="local starts the original terminal, private disables cloud connections")
     selected = parser.parse_args(argv).mode
     if selected is None:
         selected = config.STARTUP_MODE if interactive else "local"
-    if selected not in ("local", *PROFILES):
+    if selected not in ("local", "native", *PROFILES):
         parser.error("Invalid STARTUP_MODE in config.py")
     return selected

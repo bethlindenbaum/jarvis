@@ -10,10 +10,13 @@ Run `python3 main.py` in the activated environment. Interactive startup offers *
 
 | Command | Use it for |
 | --- | --- |
+| `python3 main.py --mode native` | [Saved Codex sessions](docs/STEP_13_11.md) with local previews, approved excerpt copies and Wayne thread forks |
 | `python3 main.py --mode efficiency` | Local simple conversation and Codex for substantive or uncertain requests |
 | `python3 main.py --mode intelligence` | Prefer Codex even for small talk, with availability and usage checks |
 | `python3 main.py --mode private` | Only verified loopback Ollama and local services. No Codex connection |
 | `python3 main.py --mode local` | Original Ollama terminal, rolling recap and standalone manual switching |
+
+**Native has separate controls.** Choose `new` or `browse`. Native chats persist in Codex, including approved shares. Only Wayne-created, unchanged threads support direct resume and fork. Other conversations can supply a reviewed excerpt. No file or desktop tools.
 
 Inside the original terminal, `/mode efficiency`, `/mode intelligence` and `/mode private` open fresh sessions. Inside a session, `/provider` shows status, `/history` shows the last 50 completed chat exchanges locally and `/clear` clears the session. The complete display log is never sent as a request. Sessions end with `exit`. Use `/mode off` to return to the original terminal. A private-only launch exits instead. Sessions do not save a recap. Piped input retains the original terminal unless a mode is selected. Set `STARTUP_MODE` in config.py to change the interactive offer.
 
