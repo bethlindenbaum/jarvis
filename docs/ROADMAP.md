@@ -120,7 +120,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **14.2 complete.** [Local inventory](STEP_14_2.md) of applications, frontmost app and active displays. No real inventory is exposed to a model.
 
-**Proposed 14.3.** Launch a selected application with explicit approval and verify the result.
+**14.3 complete.** [Real app launcher](STEP_14_3.md) for three approved Mac apps. Launches are local and verified independently.
+
+**Proposed 14.4.** Identify individual windows and associate them with displays. Review privacy and permissions before collecting window information.
 
 | Step | Planned work |
 | --- | --- |

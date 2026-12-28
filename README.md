@@ -10,6 +10,7 @@ Run `python3 main.py` in the activated environment. Interactive startup offers *
 
 | Command | Use it for |
 | --- | --- |
+| `python3 main.py --mode launch` | [Open real Mac apps](docs/STEP_14_3.md) with one-time approval. Calculator, TextEdit and Safari only |
 | `python3 main.py --mode inventory` | [Read-only Mac inventory](docs/STEP_14_2.md) of real apps and displays. Local only |
 | `python3 main.py --mode desktop` | [Simulated desktop](docs/STEP_14_1.md) with local proposals, approval and undo. No real Mac control |
 | `python3 main.py --mode native` | [Saved Codex sessions](docs/STEP_13_11.md) with local previews, approved excerpt copies and Wayne thread forks |
