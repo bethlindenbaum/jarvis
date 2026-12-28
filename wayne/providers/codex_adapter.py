@@ -129,8 +129,12 @@ class Server:
         return Conversation(self, thread, result["model"])
 
 
+class TurnTimeout(ModelError):
+    """The active turn exceeded its progress or total deadline."""
+
+
 class Conversation:
-    """One ephemeral thread. Discard it after any failed or cancelled turn."""
+    """One conversation handle. Discard it after any failed or cancelled turn."""
     def __init__(self, server, thread, model):
         self.server = server
         self.interrupt_status = None
@@ -141,17 +145,23 @@ class Conversation:
         self.first_text_s = None
         self.elapsed_s = None
 
-    async def reply(self, prompt, *, timeout=120):
+    async def reply(self, prompt, *, timeout=120, idle=None, emit=None):
         if not self.ready:
             raise ModelError("Conversation busy or closed")
         self.ready = False
         self.first_text_s = self.elapsed_s = None
         try:
-            async with asyncio.timeout(timeout):
-                answer = await self._turn(prompt)
+            self.interrupt_status = self.last_turn = None
+            loop = asyncio.get_running_loop()
+            end = loop.time() + timeout
+            async with asyncio.timeout_at(min(end, loop.time() + idle) if idle else end) as timer:
+                def progress():
+                    if idle:
+                        timer.reschedule(min(end, loop.time() + idle))
+                answer = await self._turn(prompt, progress, emit)
         except (TimeoutError, asyncio.CancelledError) as error:
             if self.active:
-                # The owning context also tears down the server on exit.
+                # Native sessions separately verify the saved interruption before reuse.
                 try:
                     self.interrupt_status = await asyncio.wait_for(
                         self.server.interrupt(self.thread, self.active), 3)
@@ -159,7 +169,8 @@ class Conversation:
                     pass
             if isinstance(error, asyncio.CancelledError):
                 raise
-            raise ModelError("Codex timed out. Start a fresh conversation.") from error
+            reason = ("total response limit" if loop.time() >= end else "no response progress")
+            raise TurnTimeout(f"Codex timed out ({reason}).") from error
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             raise ModelError("Invalid or interrupted Codex response") from error
         finally:
@@ -167,13 +178,15 @@ class Conversation:
         self.ready = True
         return Reply(answer, (None, None), False)
 
-    async def _turn(self, prompt):
+    async def _turn(self, prompt, progress, emit):
         thread = self.thread
         start = monotonic()
         response = await self.server.call("turn/start", threadId=thread,
                                    input=[dict(type="text", text=prompt)])
         turn = response["turn"]["id"]
-        self.active = turn
+        self.active = self.last_turn = turn
+        progress()
+        visible = {}
         first = None
         answers = []
         while True:
@@ -183,31 +196,55 @@ class Conversation:
             if data.get("threadId") != thread:
                 continue
             if method == "turn/completed" and data["turn"]["id"] == turn:
-                if data["turn"]["status"] != "completed" or not answers:
+                if data["turn"]["status"] == "failed":
+                    raise ModelError("Codex reported a failed turn. Check saved history.")
+                if data["turn"]["status"] != "completed" or not answers or any(visible.values()):
                     raise ModelError("Missing or incomplete Codex answer")
-                answer = "\n".join(answers)
+                answer = "\n".join(answers).strip()
                 self.first_text_s = first
                 self.elapsed_s = monotonic() - start
                 self.completed_turn = turn
                 return answer
             if data.get("turnId") != turn:
                 continue
-            if method == "item/agentMessage/delta" and data.get("delta") and first is None:
-                first = monotonic() - start
+            if method == "item/started" and data["item"]["type"] == "agentMessage":
+                item = data["item"]
+                if item.get("phase") != "commentary":
+                    visible[item["id"]] = []
+            if method == "item/agentMessage/delta" and data.get("delta"):
+                key = data.get("itemId")
+                if key in visible:
+                    progress()
+                    if first is None:
+                        first = monotonic() - start
+                    if emit:
+                        emit(("\n" if answers and not visible[key] else "") + data["delta"])
+                    visible[key].append(data["delta"])
             if method == "item/completed" and data["item"]["type"] == "agentMessage":
-                text = data["item"]["text"].strip()
-                if text and data["item"].get("phase") != "commentary":
+                item = data["item"]
+                text = item["text"]
+                if text.strip() and item.get("phase") != "commentary":
+                    progress()
+                    sent = "".join(visible.pop(item.get("id"), []))
+                    if first is None:
+                        first = monotonic() - start
+                    if emit:
+                        if not text.startswith(sent):
+                            raise ModelError("Stream differed from final text. Check saved history.")
+                        tail = text[len(sent):]
+                        if tail:
+                            emit(("\n" if answers and not sent else "") + tail)
                     answers.append(text)
 
 
 @asynccontextmanager
-async def open_server(cwd, *, experimental=False):
+async def open_server(cwd, *, experimental=False, isolate_signals=False):
     try:
         process = await asyncio.create_subprocess_exec(
             codex_executable(), "app-server", "--disable", "shell_tool", "--disable", "apps",
             "--disable", "memories", "--disable", "hooks", "--disable", "plugins",
             "--disable", "unified_exec", "--disable", "shell_snapshot", "-c", 'web_search="disabled"', "-c", "mcp_servers={}",
-            cwd=cwd, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+            cwd=cwd, start_new_session=isolate_signals, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, limit=2**22)
     except OSError as error:
         raise ModelError("Could not start the Codex app server.") from error

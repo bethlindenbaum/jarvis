@@ -59,6 +59,7 @@ class Preview:
     head: str
     messages: tuple
     busy: bool
+    interrupted_after: str = ""
 
     def payload(self):
         return json.dumps(self.messages, ensure_ascii=False)
@@ -83,4 +84,5 @@ async def preview(server, tid):
                 messages.append((role, safe(text[:1200]) + ("…" if len(text) > 1200 else "")))
     busy = row["status"]["type"] not in ("notLoaded", "idle") or any(
         t["status"] == "inProgress" for t in turns)
-    return Preview(tid, turns[0]["id"] if turns else "", tuple(messages[-6:]), busy)
+    prior = turns[1]["id"] if len(turns) >= 2 and turns[0]["status"] == "interrupted" else ""
+    return Preview(tid, turns[0]["id"] if turns else "", tuple(messages[-6:]), busy, prior)

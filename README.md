@@ -16,6 +16,8 @@ Run `python3 main.py` in the activated environment. Interactive startup offers *
 | `python3 main.py --mode private` | Only verified loopback Ollama and local services. No Codex connection |
 | `python3 main.py --mode local` | Original Ollama terminal, rolling recap and standalone manual switching |
 
+**Native streams replies.** Press Ctrl+C during generation to stop the current answer. Wait for confirmation, then continue the conversation. Use `/timing` for the last response. If a previously interrupted chat offers `recover` in the browser, select it to continue without automatic replay. [Limits and verification](docs/STEP_13_12.md).
+
 **Native has separate controls.** Choose `new` or `browse`. Native chats persist in Codex, including approved shares. Only Wayne-created, unchanged threads support direct resume and fork. Other conversations can supply a reviewed excerpt. No file or desktop tools.
 
 Inside the original terminal, `/mode efficiency`, `/mode intelligence` and `/mode private` open fresh sessions. Inside a session, `/provider` shows status, `/history` shows the last 50 completed chat exchanges locally and `/clear` clears the session. The complete display log is never sent as a request. Sessions end with `exit`. Use `/mode off` to return to the original terminal. A private-only launch exits instead. Sessions do not save a recap. Piped input retains the original terminal unless a mode is selected. Set `STARTUP_MODE` in config.py to change the interactive offer.

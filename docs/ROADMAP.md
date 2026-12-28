@@ -114,6 +114,8 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.11.1–13.11.10 complete.** [Opt-in native sessions](STEP_13_11.md) support reviewed excerpts and direct resume or fork for unchanged Wayne threads. Identity provenance remains open. Efficiency stays the startup offer.
 
+**13.12.1–13.12.10.** [Streaming and interruption recovery](STEP_13_12.md) cover long replies, Ctrl+C, timing diagnostics and reopening an interrupted Wayne chat.
+
 **Proposed 14.1.** Establish a simulated desktop action contract and verification boundary. No real desktop authority has been added.
 
 | Step | Planned work |

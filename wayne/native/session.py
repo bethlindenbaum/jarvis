@@ -1,10 +1,12 @@
 """Opt-in saved Codex conversations. Never directly resume arbitrary picker entries."""
+import asyncio
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
 from personality import PERSONALITY, COMMUNICATION, CODEX_STYLE
 from wayne.native.history import guard, metadata, protected, recent
+from wayne.brain import ModelError
 from wayne.providers.codex_adapter import Conversation
 from wayne.routing.availability import Cloud
 
@@ -21,18 +23,23 @@ async def allowance(server):
     # No automatic fallback, even when an allowance read fails.
     cloud = Cloud(SimpleNamespace(server=server, close=_noop))
     await cloud.check()
-    guard(cloud.allowed is True and cloud.remaining is not None and cloud.remaining > 10)
+    if cloud.allowed is False or (cloud.remaining is not None and cloud.remaining <= 10):
+        raise ModelError("Codex allowance blocked or at the 10% reserve. No message sent.")
+    if cloud.allowed is not True or cloud.remaining is None:
+        raise ModelError("Could not verify Codex allowance. No message sent.")
 
 
 async def _noop():
     pass
 
 
-async def head(server, tid):
+async def head(server, tid, *, interrupted=False):
     row = await metadata(server, tid)
     guard(row["status"]["type"] in ("idle", "notLoaded"))
     turns = await recent(server, tid, 1)
-    guard(len(turns) == 1 and turns[0]["status"] == "completed" and turns[0]["id"])
+    statuses = ("completed", "interrupted") if interrupted else ("completed",)
+    if len(turns) != 1 or turns[0]["status"] not in statuses or not turns[0]["id"]:
+        raise ModelError("Saved turn is missing, unfinished or failed. Check browse.")
     return turns[0]["id"]
 
 
@@ -43,6 +50,7 @@ class Session:
         self.registry = registry
         self.chat = None
         self.saved = {}
+        self.emit = None
 
     def load(self):
         if self.registry.exists():
@@ -61,7 +69,8 @@ class Session:
 
     async def unchanged(self, tid):
         guard(tid in self.saved and not protected(tid))
-        guard(await head(self.server, tid) == self.saved[tid])
+        if await head(self.server, tid, interrupted=True) != self.saved[tid]:
+            raise ModelError("Saved history changed. Reopen browse before continuing.")
 
     async def open(self, mode="new", tid=None):
         guard(self.chat is None and mode in ("new", "fork", "resume"))
@@ -97,17 +106,46 @@ class Session:
         self.chat = Conversation(self.server, target, result["model"])
         self.expected = self.saved.get(tid)
 
+    async def recover(self, tid, turn):
+        """Accept just one interrupted text request after our existing checkpoint."""
+        guard(tid in self.saved and not protected(tid))
+        rows = await recent(self.server, tid, 2)
+        guard(len(rows) == 2 and rows[1]["id"] == self.saved[tid]
+              and rows[0]["id"] == turn and rows[0]["status"] == "interrupted"
+              and all(i["type"] in ("userMessage", "agentMessage", "reasoning")
+                      for i in rows[0]["items"]))
+        guard(await head(self.server, tid, interrupted=True) == turn)
+        self.record(tid, turn)
+
+    async def cancelled(self):
+        chat = self.chat
+        if not chat or chat.interrupt_status != "interrupted" or not chat.last_turn:
+            return False
+        async with asyncio.timeout(15):
+            if await head(self.server, chat.thread, interrupted=True) != chat.last_turn:
+                return False
+            rows = await recent(self.server, chat.thread, 1)
+            guard(rows[0]["id"] == chat.last_turn and rows[0]["status"] == "interrupted")
+            self.record(chat.thread, chat.last_turn)
+            self.expected = chat.last_turn
+            self.chat = Conversation(self.server, chat.thread, chat.model)
+            return True
+
     async def send(self, prompt):
         guard(self.chat and prompt.strip())
         tid = self.chat.thread
-        await allowance(self.server)
-        if self.expected:
-            guard(await head(self.server, tid) == self.expected)
-        row = (await self.server.call("thread/read", threadId=tid, includeTurns=False))["thread"]
-        guard(row["id"] == tid and row["environments"] == [] and row["status"]["type"] == "idle")
-        answer = await self.chat.reply(prompt)
-        current = await head(self.server, tid)
-        guard(current != self.expected and current == self.chat.completed_turn)
+        async with asyncio.timeout(30):
+            await allowance(self.server)
+            if self.expected and await head(self.server, tid, interrupted=True) != self.expected:
+                raise ModelError("Saved history changed. Message not sent.")
+            row = (await self.server.call("thread/read", threadId=tid, includeTurns=False))["thread"]
+            if row["id"] != tid or row["environments"] != [] or row["status"]["type"] != "idle":
+                raise ModelError("Session busy or isolation check failed. Message not sent.")
+        answer = await self.chat.reply(prompt, timeout=900, idle=120, emit=self.emit)
+        async with asyncio.timeout(20):
+            current = await head(self.server, tid)
+        if current == self.expected or current != self.chat.completed_turn:
+            raise ModelError("Could not verify the saved reply. Check browse before retrying.")
         self.record(tid, current)
         self.expected = current
         return answer.text

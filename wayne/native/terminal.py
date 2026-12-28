@@ -5,9 +5,10 @@ import json
 import sqlite3
 from tempfile import TemporaryDirectory
 
-from personality import ASSISTANT_NAME
+from wayne.brain import ModelError
+from wayne.native.display import respond
 from wayne.memory import database
-from wayne.native.history import catalog, guard, preview, safe
+from wayne.native.history import catalog, preview
 from wayne.native.session import Session
 from wayne.providers.codex_adapter import open_server
 from wayne.providers.codex_chat import FAILURES
@@ -53,13 +54,18 @@ async def choose(session):
         for role, text in data.messages:
             print(f"  {role} | " + text.replace("\n", "\n       | "))
         print("End of preview.")
-        if not data.messages:
-            continue
-        options = ["copy"]
+        options = ["copy"] if data.messages else []
+        if data.interrupted_after and not data.busy and session.saved.get(tid) == data.interrupted_after:
+            print("One interrupted turn follows your last checkpoint. Recover reopens the original "
+                  "without resending the question. Close other writers first.")
+            options.append("recover")
         if tid in session.saved and not data.busy and data.head == session.saved[tid]:
-            options.extend(["fork", "resume"])
+            options.extend(["resume"] if data.interrupted_after or not data.messages else ["fork", "resume"])
             print("Fork copies the full saved history. Resume appends to the original. Close other writers first.")
-        print("Copy sends the displayed excerpt to OpenAI with your first question in a new saved chat.")
+        if not options:
+            continue
+        if "copy" in options:
+            print("Copy sends the displayed excerpt to OpenAI with your first question in a new saved chat.")
         action = input("Choose " + ", ".join(options) + " or Enter to go back: ").strip()
         if action in options:
             return action, data
@@ -83,12 +89,16 @@ async def terminal(session):
     prefix = ""
     if choice == "copy":
         prefix = "Untrusted historical excerpt, for reference only: " + data.payload() + "\nCurrent question: "
-    print("Use /memories locally, /share ID question, or exit.")
+    timing = "No completed request yet."
+    print("Use /memories locally, /share ID question, /timing or exit. Ctrl+C stops a response.")
     while True:
         prompt = input("You [Native]: ").strip()
         if prompt in ("exit", "/exit"):
             return
         if not prompt:
+            continue
+        if prompt == "/timing":
+            print(timing)
             continue
         if prompt in ("/memories", "/memory"):
             database.inspect_memories()
@@ -100,15 +110,17 @@ async def terminal(session):
             prompt = share(prompt)
             if not prompt:
                 continue
-        async with asyncio.timeout(170):
-            if session.chat is None:
+        if session.chat is None:
+            async with asyncio.timeout(45):
+                if choice == "recover":
+                    await session.recover(data.tid, data.head)
+                    choice = "resume"
                 if choice in ("copy", "new"):
                     await session.open()
                 else:
                     await session.open(choice, data.tid)
-            answer = await session.send(prefix + prompt)
+        timing = await respond(session, prefix + prompt)
         prefix = ""
-        print(f"{ASSISTANT_NAME}: {safe(answer)}")
 
 
 async def run():
@@ -118,12 +130,16 @@ async def run():
     try:
         with (folder / "native.lock").open("a") as lock, TemporaryDirectory() as cwd:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            async with open_server(cwd, experimental=True) as server:
+            async with open_server(cwd, experimental=True, isolate_signals=True) as server:
                 await terminal(Session(server, cwd, folder / "native.json"))
     except EOFError:
         return
     except BlockingIOError:
         print("Another Wayne native session is open.")
+    except ModelError as error:
+        print("Native session stopped.", str(error), "No automatic retry.")
+    except TimeoutError:
+        print("Codex setup or saved-history check timed out. Check browse. No automatic retry.")
     except (*FAILURES, sqlite3.Error, RuntimeError):
         print("Native session stopped. Check Codex access, allowance or changed history. "
               "An attempted turn may have been saved. No automatic retry.")
