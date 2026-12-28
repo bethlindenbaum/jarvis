@@ -71,7 +71,7 @@ From the regular Ollama prompt, enter `/routing trial` and confirm. This opens a
 
 **Use only non-sensitive examples.** Confirmation permits any ordinary trial message to go to OpenAI with Wayne’s persona, names and recent turns since the last switch. Codex replies use your allowance. A few obvious private requests are blocked, but Wayne cannot identify every secret. Keep files, credentials and personal data out of the trial.
 
-A switch starts fresh unless you approve a follow-up transfer. `/clear` resets trial context. `/routing off` or `exit` ends the trial and returns to your original Ollama chat. No trial dialogue goes into Wayne’s saved memories or recap. Tools and memory commands are unavailable inside the trial. Failed requests are never replayed automatically.
+A switch starts fresh unless you approve a follow-up transfer or resume a paused topic with its original provider. `/clear` resets trial context. `/routing off` or `exit` ends the trial and returns to your original Ollama chat. No trial dialogue goes into Wayne’s saved memories or recap. Tools and memory commands are unavailable inside the trial. Failed requests are never replayed automatically.
 
 ### Choose a provider inside the trial
 
@@ -90,6 +90,12 @@ A manual choice survives `/clear`. One-message choices return to automatic routi
 - `/routing usage` checks Codex included usage and shows the lowest remaining percentage among the reported Codex windows when available. The percentage is not a count of messages. Wayne also checks before a potential Codex request. A missing allowance signal shows as unknown. An explicit block stays in force until the service reports permission again during the trial.
 - With adaptive usage, Wayne asks before using Codex at 10% remaining or below. Declining leaves the message unsent. An unavailable Codex route can still handle simple new chat locally, and Wayne asks before moving a substantive new question to Ollama. Manual choices and dependent follow-ups never silently change providers.
 - After a Codex failure, use `/routing reconnect` to open a fresh verified connection while keeping completed trial turns. This sends no chat prompt. Resubmit a failed question yourself if desired. A failed request may already have used allowance. Local model availability is checked again on the next message.
+
+### Return after a brief detour
+
+During a lesson, try `Quick detour. Hello`, then `/back What were we calculating?`. Wayne also recognizes phrases like “Back to the original circuit.” Use `/back` when you want an unambiguous return. The original provider receives the resumed question and the paused topic. The intervening exchange stays separate.
+
+The trial keeps one complete topic of up to six exchanges in memory. A brief aside or a switch to small talk can pause it. Return after the first detour reply or one more small-talk exchange. A new substantive topic, an explicit topic reset, `/clear` or leaving the trial discards the pause. A previously transferred conversation cannot be paused this way. If the original provider is unavailable, the selected mode conflicts or the full topic cannot fit, Wayne stops without forwarding it elsewhere.
 
 ### Continue a topic across providers
 

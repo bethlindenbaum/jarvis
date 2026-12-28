@@ -323,3 +323,59 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.local.call_args.args[0].timeout, 120)
         self.assertNotIn("Explain CPUs", str(self.local.call_args))
         self.conn.ask.assert_not_called()
+
+    async def test_return_restores_correction_but_not_local_detour(self):
+        out = await self.play("y", "Explain an 8-bit CPU", "Actually, make it 16-bit",
+                              "Quick detour. Hello", "thanks", "Back to the CPU. What width?",
+                              "Why?", "exit")
+        self.assertIn("[Resume: Codex]", out)
+        prompts = [call.args[0] for call in self.conn.ask.await_args_list]
+        self.assertEqual([len(p) for p in prompts], [1, 3, 5, 7])
+        self.assertIn("16-bit", str(prompts[-1]))
+        self.assertNotIn("local-reply", str(prompts))
+        self.assertNotIn("detour", str(prompts))
+
+    async def test_clear_new_topic_and_expiry_forget_pause(self):
+        for end in (["/clear"], ["New topic: hello"], ["thanks", "hello"], ["Explain RAM"]):
+            with self.subTest(end=end):
+                out = await self.play("y", "Explain circuits", "Quick detour. Hello",
+                                      *end, "/back Why?", "exit")
+                self.assertIn("Nothing sent", out)
+                self.assertNotIn("[Resume:", out)
+
+    async def test_local_origin_stays_local_and_manual_conflict_pauses(self):
+        out = await self.play("y", "/ollama Explain CPUs", "/codex Quick detour. Hello",
+                              "/routing codex", "/back Why?", "/routing auto", "/back Why?", "exit")
+        self.assertIn("Paused topic belongs to Ollama", out)
+        self.assertIn("[Resume: Ollama]", out)
+        self.assertNotIn("CPUs", str(self.conn.ask.await_args_list))
+        self.assertIn("CPUs", str(self.local.call_args))
+        self.assertNotIn("cloud-only", str(self.local.call_args))
+
+    async def test_no_restore_of_previously_transferred_topic(self):
+        out = await self.play("y", "Explain CPUs", "/ollama Why?", "y",
+                              "/codex Quick detour. Hello", "/back Why?", "exit")
+        self.assertNotIn("[Resume:", out)
+        self.assertIn("Nothing sent", out)
+
+    async def test_declining_low_allowance_keeps_paused_lesson(self):
+        self.conn.server.call.side_effect = [
+            {}, {"ordinaryUsageAllowed": True, "rateLimits": {"primary": {"usedPercent": 96}}}, {}]
+        out = await self.play("y", "Explain RAM", "Quick detour. Hi", "/back Why?", "n",
+                              "/back Go deeper", "exit")
+        self.assertIn("Nothing sent", out)
+        self.assertEqual(self.conn.ask.await_count, 2)
+        self.assertNotIn("Why?", str(self.conn.ask.await_args_list))
+        self.assertIn("Explain RAM", str(self.conn.ask.await_args))
+
+    async def test_pause_requires_complete_bounded_topic(self):
+        out = await self.play("y", "Explain RAM", *(["Why?"] * 6), "Quick detour. Hi",
+                              "/back Go deeper", "exit")
+        self.assertIn("Nothing sent", out)
+        self.assertEqual(self.conn.ask.await_count, 7)
+
+    async def test_same_provider_aside_is_separate(self):
+        await self.play("y", "Explain RAM", "Side question. Compare CPUs", "/back Why?", "exit")
+        prompts = [call.args[0] for call in self.conn.ask.await_args_list]
+        self.assertEqual([len(p) for p in prompts], [1, 1, 3])
+        self.assertNotIn("CPUs", str(prompts[-1]))

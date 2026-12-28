@@ -285,3 +285,9 @@ Seven switches within conversations. Median reply time was 3.75 s overall, 0.67 
 - **Privacy.** All 51 inspected dialogue payloads matched the synthetic session boundary check. The runner does not exercise personal data, provider retention or an approved handoff. Separate offline tests cover refusal, private markers and correction transfer.
 
 **Decision.** Keep automatic routing opt-in. Test resuming a short interrupted topic within its original provider, with explicit reset and expiry, before reconsidering defaults. Do not silently forward the detour or restore unrelated history. Repeat both teaching trials and test topic changes, corrections, denial and clearing.
+
+## Step 13.8.1 · Interrupted lessons
+
+Repeat with `.venv/bin/python -m benchmarks.evaluate_trial --live --teaching-only`. The runner checks the four exact original question and answer pairs plus the new question before dispatching the return turn. It refuses extra approval prompts. The earlier 13.8 run enforced a fresh context on every switch. The updated benchmark permits this specific same-provider return.
+
+December 27, 2026. Both live runs recovered the 3 V collector resistor drop and 2 V collector-emitter voltage after the local detour, compared with zero of two previously. Both resumed requests contained four original lesson pairs and excluded the detour. The 16 replies used 14 Codex calls and two local calls, totaling 66.4 seconds. This is a focused regression check, not another full 51-turn comparison. Automatic routing remains opt-in.

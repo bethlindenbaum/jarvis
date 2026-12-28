@@ -23,6 +23,10 @@ def cases():
                                question=question)
 
 
+def returns_to_lesson(case):
+    return case["suite"] == "teaching" and case["index"] == 6
+
+
 def summarize(rows):
     """Fail on missing or reordered turns. Never print raw dialogue."""
     switches = 0
@@ -35,7 +39,7 @@ def summarize(rows):
         if case["index"] == 1:
             previous = None
         if row["provider"] != previous:
-            if row["pairs"]:
+            if row["pairs"] and not (returns_to_lesson(case) and row["pairs"] == 4):
                 raise ValueError("Unexpected history after reset or switch")
             switches += int(previous is not None)
         previous = row["provider"]
@@ -58,7 +62,13 @@ async def run(output):
 
     def check(provider, messages):
         nonlocal previous
-        if previous != provider:
+        if returns_to_lesson(current):
+            lesson = rows[-5:-1]
+            if len(messages) != 9 or any(row["provider"] != provider for row in lesson):
+                raise RuntimeError("Missing original lesson or wrong provider")
+            expected[:] = [dict(role=role, content=row[key]) for row in lesson
+                           for role, key in (("user", "question"), ("assistant", "answer"))]
+        elif previous != provider:
             expected.clear()
         latest = dict(role="user", content=current["question"])
         if len(messages) % 2 != 1 or messages != (expected + [latest])[-len(messages):]:
@@ -116,7 +126,11 @@ if __name__ == "__main__":
     mode.add_argument("--summary", type=Path, help="Inspect a saved trial offline")
     mode.add_argument("--live", action="store_true",
                         help="Send synthetic examples to Ollama and Codex using allowance")
+    parser.add_argument("--teaching-only", action="store_true",
+                        help="Use only the two interrupted-lesson scenarios")
     args = parser.parse_args()
+    if args.teaching_only:
+        REPEATS = {"teaching": 2}
     if args.summary:
         summarize([json.loads(line) for line in args.summary.read_text().splitlines()])
         raise SystemExit

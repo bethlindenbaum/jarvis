@@ -12,7 +12,7 @@ from wayne.memory.local_recall import confirm
 from wayne.providers import codex_chat
 from .availability import Cloud
 from .eligibility import Request, Scope
-from .ranking import Turn, suggest
+from .ranking import Task, Turn, suggest
 from .registry import snapshot, Status
 
 
@@ -76,6 +76,13 @@ async def run():
         print("Trial ended. Original chat preserved.")
 
 
+_DETOUR = re.compile(r"^(?:quick detour|brief detour|quick aside|side question)\b", re.I)
+_RETURN = re.compile(
+    r"(?:^|[.!?]\s+)(?:(?:now|okay|ok)[, ]+)?(?:let[’']s |can we )?"
+    r"(?:(?:go |get )?back to (?:the |our |that |what we )|resume (?:the |our ))", re.I)
+_RESET = re.compile(r"^(?:new (?:topic|question)|different (?:subject|topic)|switching gears|"
+                    r"unrelated|never mind)\b", re.I)
+
 _MODES = {"auto": "Auto", "ollama": "Ollama", "codex": "Codex"}
 
 
@@ -94,12 +101,15 @@ def approve_transfer(source, target, dialogue):
 
 async def dialogue(session):
     mode = "auto"
+    print("Short detours can pause one topic in this trial. /clear forgets it.")
     print("Use /routing ollama, /routing codex or /routing auto. "
           "In auto mode use /ollama or /codex followed by one message. "
           "Check /routing usage or use /routing reconnect to restore Codex.")
     previous = None
     history = []
     topic_pairs = 0
+    paused = None
+    transferred = False
     ordinary = Request(scope=Scope.ORDINARY, cloud_chat_enabled=True,
                        context=frozenset({"persona", "names", "relevant_authorized_turns"}))
     while True:
@@ -137,8 +147,15 @@ async def dialogue(session):
                 continue
             override = verb[1:]
             text = parts[1]
+        back = verb == "/back"
+        if back:
+            if len(parts) != 2 or not paused:
+                print("Use /back followed by a question during a short detour. Nothing sent.")
+                continue
+            text = parts[1]
         if command == "/clear":
             previous, history, topic_pairs = None, [], 0
+            paused, transferred = None, False
             print("Trial cleared.")
             continue
         if len(text) > max(config.CODEX_DIALOGUE_BYTES, config.INPUT_BUDGET):
@@ -147,10 +164,19 @@ async def dialogue(session):
         if outside_trial(text):
             print("Outside ordinary trial chat. Nothing sent. Use /routing off to return.")
             continue
+        aside = bool(_DETOUR.match(text))
+        resume = back or (paused is not None and not aside and not _RESET.match(text)
+                          and bool(_RETURN.search(text)))
+        if resume:
+            original, saved, _ = paused
+            if override and override != original.provider:
+                print(f"Paused topic belongs to {_MODES[original.provider]}. Nothing sent.")
+                continue
+            override = original.provider
         providers = dict(snapshot(connection=session.connection, paused=session.connection is None))
         labels = replace(ordinary, override=override)
         decision = suggest(text, labels, providers, config.ROUTING,
-                           previous=previous, session_approved=True)
+                           previous=None if resume or aside else previous, session_approved=True)
         cloud_candidate = ("codex" in (decision.provider, override)
                            or decision.reason == "ask before fallback")
         if cloud_candidate and "codex" in decision.eligibility.candidates:
@@ -159,7 +185,7 @@ async def dialogue(session):
                 session.report()
                 providers["codex"] = replace(providers["codex"], status=Status.PAUSED)
                 decision = suggest(text, labels, providers, config.ROUTING,
-                                   previous=previous, session_approved=True)
+                                   previous=None if resume or aside else previous, session_approved=True)
             elif (session.remaining is not None and session.remaining <= 10
                   and config.ROUTING.usage == "adaptive"):
                 session.report()
@@ -188,7 +214,12 @@ async def dialogue(session):
                 print("No eligible route for this turn. Nothing sent. Use /routing off to return.")
             continue
         switched = previous is not None and previous.provider != name
-        prior = [] if switched else history
+        detour = (not resume and not transfer and previous is not None and
+                  (aside or
+                   (switched and decision.task is Task.SIMPLE and not _RESET.match(text))))
+        prior = [] if switched or detour else history
+        if resume:
+            prior = saved
         if transfer:
             prior = history[-2 * topic_pairs:]
             if len(prior) != 2 * topic_pairs or not prior:
@@ -203,6 +234,9 @@ async def dialogue(session):
         if not request or (decision.reason == "continue current topic" and len(request) <= (1 if cloud else 2)):
             print("Insufficient context space. Nothing sent. Shorten the message or use /clear.")
             continue
+        if resume and len(request) != len(saved) + (1 if cloud else 2):
+            print("Paused topic cannot fit in full. Nothing sent. Restate the question.")
+            continue
         if transfer:
             dialogue_items = request if cloud else request[1:]
             if len(dialogue_items) != len(prior) + 1:
@@ -213,6 +247,8 @@ async def dialogue(session):
                 continue
         route = "Auto" if not override else ("Once" if mode == "auto" else "Manual")
         notice = " Approved context." if transfer else " New context." if switched else ""
+        if resume:
+            route, notice = "Resume", " Original topic only."
         print(f"[{route}: {_MODES[name]}]" + notice)
         try:
             if cloud:
@@ -228,13 +264,31 @@ async def dialogue(session):
                 print("Ollama unavailable. Check the local model.")
             print("Previous context kept. Failed message not replayed.")
             continue
+        # Commit the interruption only after a successful reply. A transferred
+        # topic expires on switching away under its original approval terms.
+        if resume:
+            topic_pairs = len(saved) // 2
+            paused = None
+        elif detour and previous.task is not Task.SIMPLE:
+            paused = None
+            if not transferred and 0 < topic_pairs <= 6 and len(history) >= 2 * topic_pairs:
+                paused = (previous, history[-2 * topic_pairs:], 1)
+                print("Topic paused. Use /back <question> within two detour exchanges.")
+        elif paused:
+            origin, turns, count = paused
+            if count < 2 and decision.task is Task.SIMPLE and not _RESET.match(text):
+                paused = (origin, turns, count + 1)
+            else:
+                paused = None
         retained = request if cloud else request[1:]
         history = retained + [dict(role="assistant", content=reply.text)]
-        if transfer or decision.reason == "continue current topic":
+        if switched or detour or resume:
+            transferred = transfer
+        if resume or transfer or decision.reason == "continue current topic":
             topic_pairs += 1
         else:
             topic_pairs = 1
-        previous = Turn(name, decision.task)
+        previous = original if resume else Turn(name, decision.task)
         print(f"{ASSISTANT_NAME}: {reply.text}")
         if reply.truncated:
             print("Reply reached the token limit.")

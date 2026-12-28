@@ -104,7 +104,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.8 complete.** [Live comparison](BENCHMARKS.md#step-138--live-automatic-trial) used 37 Codex replies in 51 turns. Both teaching conversations lost context after a local detour. Keep automatic routing opt-in.
 
-**Proposed 13.8.1.** Test bounded resumption of an interrupted topic with its original provider. Verify expiry, clearing, corrections and privacy, then repeat the teaching comparison before deciding on defaults.
+**13.8.1 complete.** [Interrupted lessons](BENCHMARKS.md#step-1381--interrupted-lessons) resumed correctly in both live tests. One bounded topic stays with its original provider. Automatic routing remains opt-in.
+
+**Proposed next check.** Try varied detours and unrelated topic changes before deciding whether to expand automatic routing beyond the trial.
 
 | Step | Planned work |
 | --- | --- |
