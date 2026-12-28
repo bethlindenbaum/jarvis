@@ -106,7 +106,7 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.8.1 complete.** [Interrupted lessons](BENCHMARKS.md#step-1381--interrupted-lessons) resumed correctly in both live tests. One bounded topic stays with its original provider. Automatic routing remains opt-in.
 
-**Proposed next check.** Try varied detours and unrelated topic changes before deciding whether to expand automatic routing beyond the trial.
+**13.8.2 complete.** [Natural topic changes](BENCHMARKS.md#step-1382--natural-topic-changes) now separate explicit resets and recognize more returns. Keep automatic routing opt-in. The trial still excludes ordinary memory and actions, and indirect references can be missed. Keep manual chat available as work moves to scoped Mac controls in Step 14.
 
 | Step | Planned work |
 | --- | --- |

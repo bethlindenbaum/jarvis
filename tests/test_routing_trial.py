@@ -379,3 +379,47 @@ class TrialTests(unittest.IsolatedAsyncioTestCase):
         prompts = [call.args[0] for call in self.conn.ask.await_args_list]
         self.assertEqual([len(p) for p in prompts], [1, 1, 3])
         self.assertNotIn("CPUs", str(prompts[-1]))
+
+    async def test_natural_returns_restore_only_the_lesson(self):
+        for question in ("Where were we?", "Can we pick up where we left off?",
+                         "Where did we leave off?", "What were we talking about again?",
+                         "Okay, let’s get back to it.",
+                         "Anyway, back to CPUs. What width?", "Let's get back to that processor.",
+                         "Okay, let's continue the lesson.", "Back to the CPU. What width?"):
+            with self.subTest(question=question):
+                self.conn.ask.reset_mock()
+                await self.play("y", "Explain an 8-bit CPU processor", "Actually, use 16 bits",
+                                "Thanks", question, "exit")
+                prompt = self.conn.ask.await_args.args[0]
+                self.assertEqual(len(prompt), 5)
+                self.assertIn("16 bits", str(prompt))
+                self.assertNotIn("local-reply", str(prompt))
+
+    async def test_false_returns_do_not_restore_a_cpu_lesson(self):
+        for question in ("Back to the Future is a movie. Who directed it?",
+                         "Where were we born?",
+                         "Back to the garden. When should I plant peas?",
+                         "How do I get back to the airport?",
+                         "Forget that. Back to the CPU. Start over.",
+                         "New topic: how does a battery work?"):
+            with self.subTest(question=question):
+                self.conn.ask.reset_mock()
+                await self.play("y", "Explain CPUs", "thanks", question, "exit")
+                self.assertEqual(self.conn.ask.await_args.args[0], [dict(role="user", content=question)])
+
+    async def test_explicit_reset_separates_same_provider_context(self):
+        for reset in ("Different subject.", "New topic:", "Switching gears.", "Start over."):
+            with self.subTest(reset=reset):
+                question = reset + " Explain photosynthesis."
+                await self.play("y", "Explain a transistor", question, "exit")
+                self.assertEqual(self.conn.ask.await_args.args[0], [dict(role="user", content=question)])
+
+    async def test_conversational_aside_with_substantive_reply(self):
+        for opening in ("By the way,", "On a side note,", "Quick aside:"):
+            with self.subTest(opening=opening):
+                self.conn.ask.reset_mock()
+                await self.play("y", "Explain RAM", opening + " why is the sky blue?",
+                                "Where were we?", "exit")
+                prompts = [c.args[0] for c in self.conn.ask.await_args_list]
+                self.assertEqual([len(p) for p in prompts], [1, 1, 3])
+                self.assertNotIn("sky", str(prompts[-1]))

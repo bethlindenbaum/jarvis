@@ -291,3 +291,11 @@ Seven switches within conversations. Median reply time was 3.75 s overall, 0.67 
 Repeat with `.venv/bin/python -m benchmarks.evaluate_trial --live --teaching-only`. The runner checks the four exact original question and answer pairs plus the new question before dispatching the return turn. It refuses extra approval prompts. The earlier 13.8 run enforced a fresh context on every switch. The updated benchmark permits this specific same-provider return.
 
 December 27, 2026. Both live runs recovered the 3 V collector resistor drop and 2 V collector-emitter voltage after the local detour, compared with zero of two previously. Both resumed requests contained four original lesson pairs and excluded the detour. The 16 replies used 14 Codex calls and two local calls, totaling 66.4 seconds. This is a focused regression check, not another full 51-turn comparison. Automatic routing remains opt-in.
+
+## Step 13.8.2 · Natural topic changes
+
+The first 18 variations exposed 14 failures, including an unrelated movie title triggering recall and explicit resets retaining history on the same provider. The updated offline suite checks 22 variations across four parameterized tests in `tests.test_routing_trial`. All pass. These examples guided the fixes and cannot establish general recall accuracy.
+
+A live seven-turn check used six Codex replies and one Ollama reply. After correcting a fictional CPU width from 8 to 16 bits, Wayne recovered 16 bits after a local acknowledgment and again after a same-provider Moon question. Inspected requests excluded both detours. The final explicit reset sent only the new question and returned “Unknown.”
+
+A separate wording probe initially recognized two of six intended returns and rejected all six unrelated phrases. Three missed forms now have regression coverage. An indirect reference such as “What about the CPU from earlier?” can still start fresh. Use `/back` for an explicit return. Keep the trial opt-in while ordinary memory and action flows remain separate.

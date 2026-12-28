@@ -93,7 +93,7 @@ A manual choice survives `/clear`. One-message choices return to automatic routi
 
 ### Return after a brief detour
 
-During a lesson, try `Quick detour. Hello`, then `/back What were we calculating?`. Wayne also recognizes phrases like “Back to the original circuit.” Use `/back` when you want an unambiguous return. The original provider receives the resumed question and the paused topic. The intervening exchange stays separate.
+During a lesson, try `Quick detour. Hello`, then `/back What were we calculating?`. Wayne also recognizes “By the way” as an aside and phrases like “Where did we leave off?” or “Back to the original circuit” as returns. “New topic” starts fresh even when the provider stays the same. Use `/back` when you want an unambiguous return. The original provider receives the resumed question and the paused topic. The intervening exchange stays separate.
 
 The trial keeps one complete topic of up to six exchanges in memory. A brief aside or a switch to small talk can pause it. Return after the first detour reply or one more small-talk exchange. A new substantive topic, an explicit topic reset, `/clear` or leaving the trial discards the pause. A previously transferred conversation cannot be paused this way. If the original provider is unavailable, the selected mode conflicts or the full topic cannot fit, Wayne stops without forwarding it elsewhere.
 
