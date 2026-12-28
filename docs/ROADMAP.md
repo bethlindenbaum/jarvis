@@ -116,7 +116,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.12.1–13.12.10.** [Streaming and interruption recovery](STEP_13_12.md) cover long replies, Ctrl+C, timing diagnostics and reopening an interrupted Wayne chat.
 
-**Proposed 14.1.** Establish a simulated desktop action contract and verification boundary. No real desktop authority has been added.
+**14.1 complete.** [Desktop simulator and agreed design](STEP_14_1.md) provide local proposals, one-use approvals, verification and undo. No real desktop authority has been added.
+
+**Proposed 14.2.** Read-only macOS application discovery. Review local inventory scope before exposing any real metadata to a model.
 
 | Step | Planned work |
 | --- | --- |

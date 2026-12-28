@@ -78,6 +78,10 @@ if __name__ == "__main__":
     from wayne.routing.trial import run
 
     initial_mode = startup(sys.argv[1:], interactive=sys.stdin.isatty())
+    if initial_mode == "desktop":
+        from wayne.desktop.terminal import run as desktop_run
+        desktop_run()
+        raise SystemExit
     if initial_mode == "native":
         from wayne.native.terminal import run as native_run
         try:
