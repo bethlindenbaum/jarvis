@@ -110,7 +110,11 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.9.1–13.9.10 complete.** [Model discovery, session integration and rollout](STEP_13_9.md) cover all ten decisions. Efficiency is the interactive offer. Cloud chat requires session approval. Intelligence, Private and the original local terminal remain available.
 
-**Next proposed step · 14.1.** Establish a simulated desktop action contract and verification boundary. No real desktop authority has been added.
+**13.10.1–13.10.10 study complete.** [Agent continuity and tool trials](STEP_13_10.md) verified synthetic resume, saved branching, natural tool selection and temporary project diagnosis. Existing modes are unchanged.
+
+**Proposed 13.11.** Investigate identity context, then build a local thread picker and approved read-only preview before enabling personal continuation.
+
+**Proposed 14.1.** Establish a simulated desktop action contract and verification boundary. No real desktop authority has been added.
 
 | Step | Planned work |
 | --- | --- |
