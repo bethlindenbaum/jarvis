@@ -47,10 +47,13 @@ async def check_source(server, tid):
     return verify(result["thread"], tid)
 
 
-async def prepare(server, tid, cwd):
+async def prepare(server, tid, cwd, *, model=None):
     result = await server.call("thread/resume", threadId=tid, cwd=cwd,
                                sandbox="read-only", approvalPolicy="never",
-                               modelProvider="openai", developerInstructions=RULES)
+                               modelProvider="openai", developerInstructions=RULES,
+                               **({"model": model} if model else {}))
+    if model and result["model"] != model:
+        raise ModelError("Unexpected Codex model.")
     if (result["thread"]["id"] != tid or result["sandbox"]["type"] != "readOnly"
             or result["sandbox"]["networkAccess"] is not False
             or result["modelProvider"] != "openai" or result["approvalPolicy"] != "never"):
@@ -60,7 +63,7 @@ async def prepare(server, tid, cwd):
     return await check_source(server, tid), result["model"]
 
 
-async def sample(server, tid, turn, dialogue):
+async def sample(server, tid, turn, dialogue, *, effort=None):
     if await check_source(server, tid) != turn:
         raise ModelError("Starter changed.")
     # Never submit user text as a tool-capable turn or inject it into saved history.
@@ -68,7 +71,8 @@ async def sample(server, tid, turn, dialogue):
               f"Reply as the assistant to the last user message in this dialogue. {CODEX_STYLE}\n"
               + json.dumps(dialogue, ensure_ascii=False))
     result = await server.call("thread/sample", threadId=tid, expectedTurnId=turn,
-                               disableMcp=True, prompt=prompt)
+                               disableMcp=True, prompt=prompt,
+                               **({"effort": effort} if effort else {}))
     if result["sourceTurnId"] != turn or await check_source(server, tid) != turn:
         raise ModelError("Unexpected Codex source.")
     text = result.get("text")
@@ -88,11 +92,11 @@ class Connection:
         self.server = None
         await self.stack.aclose()
 
-    async def connect(self):
+    async def connect(self, *, model=None):
         cwd = self.stack.enter_context(TemporaryDirectory())
         server = await self.stack.enter_async_context(open_server(cwd, experimental=True))
         async with asyncio.timeout(30):
-            self.turn, self.model = await prepare(server, self.tid, cwd)
+            self.turn, self.model = await prepare(server, self.tid, cwd, model=model)
         self.server = server
 
     async def ask(self, request):

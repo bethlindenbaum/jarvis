@@ -108,6 +108,10 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **13.8.2 complete.** [Natural topic changes](BENCHMARKS.md#step-1382--natural-topic-changes) now separate explicit resets and recognize more returns. Keep automatic routing opt-in. The trial still excludes ordinary memory and actions, and indirect references can be missed. Keep manual chat available as work moves to scoped Mac controls in Step 14.
 
+**13.9.1–13.9.10 complete.** [Model discovery, session integration and rollout](STEP_13_9.md) cover all ten decisions. Efficiency is the interactive offer. Cloud chat requires session approval. Intelligence, Private and the original local terminal remain available.
+
+**Next proposed step · 14.1.** Establish a simulated desktop action contract and verification boundary. No real desktop authority has been added.
+
 | Step | Planned work |
 | --- | --- |
 | 13.1–13.4 | Integrate Codex with scoped engineering tasks, action approvals and verification. |
@@ -116,7 +120,7 @@ Local chat, configurable personality, provider interface, rolling context, persi
 | 13.7 | Handle availability, usage limits and fallback. Never silently send private local requests to the cloud or replay a failed request. |
 | 13.8 | Compare quality, continuity, privacy, latency and Codex usage with the Step 11.5 baselines before enabling automatic routing in normal use. |
 
-Provider selection grants no action permissions. Keep normal chat manual until routing and context sharing pass the evaluation.
+Provider selection grants no action permissions. Keep explicit consent for each cloud-enabled session and each sensitive transfer.
 
 
 Codex chat remains text-only and uses an experimental sampling endpoint plus a locally provisioned starter ID. Keep user-visible action permissions separate from dialogue. Use synthetic data and temporary databases for live tests. Context is bounded, handoffs require approval and one-time shares must never enter ordinary dialogue or retries.

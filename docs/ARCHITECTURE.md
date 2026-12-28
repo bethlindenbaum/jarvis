@@ -1,6 +1,12 @@
 # Wayne architecture
 
-## Current system · Step 10.19
+## Interactive sessions · Step 13.9
+
+The [mode selector](../wayne/routing/modes.py) offers Efficiency on interactive startup. A session begins only after cloud approval or explicit Private selection. Private never connects to Codex. The original local terminal remains available. [Evaluation and decisions](STEP_13_9.md) explain the tradeoffs.
+
+The terminal delegates to [local services](../wayne/routing/services.py) first. Explicit memory sharing uses a single approved snapshot, independent of ordinary dialogue. The [session loop](../wayne/routing/trial.py) checks eligibility, ranks providers and enforces quota, fallback and transfer decisions. Only a successful reply commits to [conversation state](../wayne/routing/conversation.py). The display transcript is separate from provider working history. The isolated trial uses the same core without services. The original local terminal and standalone Codex mode still have separate transcript and recap behavior.
+
+## Original terminal · Step 10.19
 
 ```text
 Terminal → main.py → /provider codex → codex_chat.py → thread/sample

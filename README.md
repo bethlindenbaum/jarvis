@@ -4,6 +4,23 @@ Wayne is a personal engineering assistant built in Python. The current version r
 
 [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Model benchmarks](docs/BENCHMARKS.md) · [Optional ideas](docs/FUTURE_IDEAS.md)
 
+## Choose a session
+
+Run `python3 main.py` in the activated environment. Interactive startup offers **Efficiency**. Answer `y` to allow ordinary cloud chat for that session. Enter or `n` opens the original local terminal. The offer does not save consent. For a strict local-only session, choose Private. See the [Step 13.9 results and limits](docs/STEP_13_9.md).
+
+| Command | Use it for |
+| --- | --- |
+| `python3 main.py --mode efficiency` | Local simple conversation and Codex for substantive or uncertain requests |
+| `python3 main.py --mode intelligence` | Prefer Codex even for small talk, with availability and usage checks |
+| `python3 main.py --mode private` | Only verified loopback Ollama and local services. No Codex connection |
+| `python3 main.py --mode local` | Original Ollama terminal, rolling recap and standalone manual switching |
+
+Inside the original terminal, `/mode efficiency`, `/mode intelligence` and `/mode private` open fresh sessions. Inside a session, `/provider` shows status, `/history` shows the last 50 completed chat exchanges locally and `/clear` clears the session. The complete display log is never sent as a request. Sessions end with `exit`. Use `/mode off` to return to the original terminal. A private-only launch exits instead. Sessions do not save a recap. Piped input retains the original terminal unless a mode is selected. Set `STARTUP_MODE` in config.py to change the interactive offer.
+
+**Choosing a provider.** In automatic mode, try `/codex Explain how a carry flag works` or `/ollama hello`. Pin a provider with `/routing codex` or `/routing ollama` and return with `/routing auto`. Inside integrated sessions the corresponding `/provider` commands also pin. A local pin keeps the existing cloud connection open. Only Private disables it. `/routing usage`, `/routing reconnect`, `/back` and approved topic transfers work as described below. Provider choice does not select a particular effort setting.
+
+**Memory and actions.** Direct favorite and current-project queries and `/memories` read local storage. Explicit changes require confirmation. To send a fact separately, use `/share ID question` and review the exact preview. Neither side of this share is added to ordinary history. Automated screening cannot detect every sensitive message. Use Private for sensitive text. The existing Falcon simulations, `/actions`, `/propose` and `/review falcon` run separately. Integrated proposals and reviews use local Ollama. The isolated `/routing trial` remains available from the original terminal.
+
 ## Project layout
 
 Run commands from the project root. Start Wayne with `python3 main.py`. Edit `config.py` for model settings and `personality.py` for Wayne’s voice.
@@ -12,7 +29,7 @@ Run commands from the project root. Start Wayne with `python3 main.py`. Edit `co
 | --- | --- |
 | [wayne/](wayne/) | Model interface in `brain.py`, Codex integration in `providers/`, and local storage and conversation history in `memory/` |
 | [wayne/actions/](wayne/actions/) | Simulated action registry, proposals and single-use decisions |
-| [wayne/routing/](wayne/routing/) | Provider inventory, preferences and automatic routing trials |
+| [wayne/routing/](wayne/routing/) | Conversation manager, session profiles, availability, routing and trials |
 | [tests/](tests/) | Automated tests |
 | [benchmarks/](benchmarks/) | Model comparisons, chat evaluations and integration checks |
 | [docs/](docs/) | Architecture, roadmap, experiments and future ideas |
@@ -33,6 +50,8 @@ python main.py
 ```
 
 For an existing installation, run `.venv/bin/python main.py`. In `config.py`, `MODEL` selects the chat model. `MEMORY_MODEL` independently selects the exact installed Ollama tag for local memory processing. Wayne checks this tag on 127.0.0.1:11434 before each memory request. Restart Wayne after changing settings.
+
+### Original local terminal commands
 
 | Command | What it shows or changes |
 | --- | --- |
@@ -173,7 +192,7 @@ If a decision changes, write a self-contained replacement such as `/handoff Finc
 
 ## Optional Codex text chat
 
-Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Ordinary requests include up to 12 recent complete exchanges. The serialized dialogue limit is 24 KiB, excluding platform instructions and the persona. Older pairs drop first. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. Codex mode has no file operations or desktop controls. Exiting from Codex skips recap generation. A failed request pauses Codex. Wayne retains completed exchanges in memory while this session stays open.
+In the original local terminal, Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Ordinary requests include up to 12 recent complete exchanges. The serialized dialogue limit is 24 KiB, excluding platform instructions and the persona. Older pairs drop first. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. Codex mode has no file operations or desktop controls. Exiting from Codex skips recap generation. A failed request pauses Codex. Wayne retains completed exchanges in memory while this session stays open.
 
 ### Recover a paused Codex chat
 

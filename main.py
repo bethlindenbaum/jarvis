@@ -72,6 +72,18 @@ pairs_since_resume = 0
 
 
 observer = Observer()
+if __name__ == "__main__":
+    import sys
+    from wayne.routing.modes import startup
+    from wayne.routing.trial import run
+
+    initial_mode = startup(sys.argv[1:], interactive=sys.stdin.isatty())
+    if initial_mode != "local":
+        outcome = asyncio.run(run(initial_mode, action_history))
+        if outcome == "exit" or initial_mode == "private":
+            raise SystemExit
+        print("Original local terminal. Use /mode to see session options.")
+
 while True:
     try:
         user_input = input("You: ").strip()
@@ -88,6 +100,18 @@ while True:
         break
 
     if not user_input:
+        continue
+    if user_input.split()[0].casefold() == "/mode":
+        from wayne.routing.modes import PROFILES
+        from wayne.routing.trial import run
+        file_choice = None
+        selection = user_input.casefold().split()
+        if len(selection) == 2 and selection[1] in PROFILES:
+            if asyncio.run(run(selection[1], action_history)) == "exit":
+                save_session(summary, messages[1:])
+                break
+        else:
+            print("Local chat. Start a separate session with /mode intelligence, /mode efficiency or /mode private.")
         continue
     if " ".join(user_input.casefold().split()) == "/routing trial":
         from wayne.routing.trial import run
@@ -185,7 +209,7 @@ while True:
 
     if user_input.startswith("/"):
         print("Unknown command. Available commands are /memory, /memories, "
-              "/summary, /history, /context, /tokens, /handoff, /resume, /simulate, /propose, /review, /routing, /actions, /provider, /clear and exit.")
+              "/summary, /history, /context, /tokens, /handoff, /resume, /simulate, /propose, /review, /routing, /actions, /mode, /provider, /clear and exit.")
         continue
 
     # Transcript lookups are read-only, like /history. Quoting a message

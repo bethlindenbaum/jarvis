@@ -44,7 +44,7 @@ _TECH = re.compile(r"\b(?:debug\w*|code|python|algorithm\w*|processor\w*|cpu|alu
                    r"transistor\w*|circuit\w*|robot\w*|voltage\w*|adder|overflow|"
                    r"carry|traceback|compiler|databases?|architecture|refactor|"
                    r"implement|design|diagnose|compare|analyze|tradeoffs?)\b|```")
-_FOLLOW = re.compile(r"^(?:why$|why not$|how so|what next|and|what about|same|continue|go on|"
+_FOLLOW = re.compile(r"^(?:why(?: not)?(?=$|[?!.])|how so|what next|and|what about|same|continue|go on|"
                      r"try again|just a hint|still lost|now|wait|actually|i meant|"
                      r"i don't understand|give me more|go deeper|make it|do that)\b|"
                      r"\b(?:that|those|it|its|their|them|earlier|previous|another example)\b")
