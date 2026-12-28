@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-HELP = "Use /show, /displays, /active, /running, /apps [filter], /access, /refresh or exit."
+HELP = "Use /show, /displays, /active, /running, /windows [app], /apps [filter], /access, /refresh or exit."
 
 
 class InventoryError(Exception):
@@ -93,12 +93,16 @@ class Inventory:
 
 
 def capture():
+    return query(Inventory.parse)
+
+
+def query(parse, *options):
     if sys.platform != "darwin":
         raise InventoryError("Read-only discovery currently requires macOS.")
     try:
-        result = subprocess.run(["/usr/bin/swift", str(Path(__file__).with_suffix(".swift").resolve())],
+        result = subprocess.run(["/usr/bin/swift", str(Path(__file__).with_suffix(".swift").resolve()), *options],
                                 capture_output=True, check=True, timeout=45, stdin=subprocess.DEVNULL)
-        return Inventory.parse(json.loads(result.stdout))
+        return parse(json.loads(result.stdout))
     except subprocess.TimeoutExpired:
         raise InventoryError("Inventory timed out. Use /refresh to retry.") from None
     except (OSError, subprocess.CalledProcessError):
@@ -157,6 +161,10 @@ def run():
                 show(snapshot, "/show")
             elif command in ("exit", "/exit"):
                 return
+            elif command.split(maxsplit=1)[:1] == ["/windows"]:
+                from . import windows
+                parts = command.split(maxsplit=1)
+                windows.show(windows.capture(), parts[1] if len(parts) == 2 else "")
             elif snapshot is None:
                 print("No current snapshot. Use /refresh or exit.")
             else:

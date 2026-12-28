@@ -18,6 +18,30 @@ let screens: [[String: Any]] = NSScreen.screens.compactMap { screen in
             "width": Int(bounds.width), "height": Int(bounds.height),
             "pixels": mode.map { [$0.pixelWidth, $0.pixelHeight] } as Any]
 }
+// Explicit opt-in only. Copy a strict subset of metadata, never window names or pixels.
+if CommandLine.arguments.dropFirst().elementsEqual(["--windows"]) {
+    guard let records = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements],
+        kCGNullWindowID) as? [[String: Any]] else { exit(2) }
+    var windows = [[String: Any]]()
+    for record in records {
+        guard let layer = record[kCGWindowLayer as String] as? Int, layer == 0,
+              let pid = record[kCGWindowOwnerPID as String] as? Int32,
+              let app = NSRunningApplication(processIdentifier: pid),
+              app.activationPolicy == .regular, let name = app.localizedName,
+              let id = record[kCGWindowNumber as String] as? Int,
+              let bounds = record[kCGWindowBounds as String] as? [String: Any],
+              let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
+              rect.width >= 1, rect.height >= 1 else { continue }
+        windows.append(["id": id, "pid": Int(pid), "app": name,
+                        "x": Int(rect.minX), "y": Int(rect.minY),
+                        "width": Int(rect.width), "height": Int(rect.height),
+                        "hidden": app.isHidden, "frontApp": app.isActive,
+                        "onscreen": record[kCGWindowIsOnscreen as String] as? Bool ?? false])
+    }
+    let payload: [String: Any] = ["screens": screens, "windows": windows]
+    FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: payload))
+    exit(0)
+}
 let files = FileManager.default
 let roots = [URL(fileURLWithPath: "/Applications"), URL(fileURLWithPath: "/System/Applications"),
              files.homeDirectoryForCurrentUser.appendingPathComponent("Applications")]

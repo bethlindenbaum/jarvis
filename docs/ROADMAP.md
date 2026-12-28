@@ -122,7 +122,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **14.3 complete.** [Real app launcher](STEP_14_3.md) for three approved Mac apps. Launches are local and verified independently.
 
-**Proposed 14.4.** Identify individual windows and associate them with displays. Review privacy and permissions before collecting window information.
+**14.4 complete.** [Window records and display assignment](STEP_14_4.md) are available on demand in local inventory mode.
+
+**Proposed 14.5.** Window focus and switching. Follow the [requested window behavior](STEP_14_4.md#requested-behavior-for-subsequent-launcher-and-focus-work) in future focus, launcher and language integration. Explicit new-window requests preserve existing windows, ordinary opens ask before creating another, and running single-window apps come forward with an acknowledgment.
 
 | Step | Planned work |
 | --- | --- |
