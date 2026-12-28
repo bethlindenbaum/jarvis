@@ -118,7 +118,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **14.1 complete.** [Desktop simulator and agreed design](STEP_14_1.md) provide local proposals, one-use approvals, verification and undo. No real desktop authority has been added.
 
-**Proposed 14.2.** Read-only macOS application discovery. Review local inventory scope before exposing any real metadata to a model.
+**14.2 complete.** [Local inventory](STEP_14_2.md) of applications, frontmost app and active displays. No real inventory is exposed to a model.
+
+**Proposed 14.3.** Launch a selected application with explicit approval and verify the result.
 
 | Step | Planned work |
 | --- | --- |
