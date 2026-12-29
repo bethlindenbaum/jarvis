@@ -8,6 +8,7 @@ from threading import Lock
 from time import monotonic, sleep
 
 from wayne.actions.permissions import Decision
+from wayne.desktop import focus
 
 APPS = ("Calculator", "TextEdit", "Safari")
 HELP = "Type Open Calculator, Open TextEdit, Open Safari, or exit."
@@ -86,20 +87,32 @@ class Launcher:
 
 
 def run():
-    print("Real Mac app launcher. Every launch needs one-time approval.")
+    print("Real Mac controls. Launch and focus changes need one-time approval.")
     if not sys.stdin.isatty():
         print("Use an interactive terminal for launch approval.")
         return
-    print(HELP)
+    print(HELP, focus.HELP)
+    switcher = focus.Focus()
+    try:
+        interact(switcher)
+    finally:
+        switcher.close()
+
+
+def interact(switcher):
     launcher = Launcher()
     while True:
         try:
             text = input("Mac launcher > ").strip()
             if text in ("exit", "/exit"):
                 return
+            query = focus.request(text)
+            if query:
+                switcher.handle(query)
+                continue
             app = parse(text)
             if not app:
-                print(HELP)
+                print(HELP, focus.HELP)
                 continue
             plan = launcher.propose(app)
             if isinstance(plan, str):
