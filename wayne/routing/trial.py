@@ -112,12 +112,19 @@ def approve_transfer(source, target, dialogue):
 
 
 async def dialogue(session, profile=None, actions=None):
+    from contextlib import closing
+    from wayne.desktop.chat import DesktopChat
+    with closing(DesktopChat()) as desktop:
+        return await _dialogue(session, profile, actions, desktop)
+
+
+async def _dialogue(session, profile, actions, desktop):
     prefs = preferences(profile)
     services = Services(actions) if profile else None
     private = profile == "private"
     mode = "ollama" if private else "auto"
     if services:
-        print("Use /history, /tokens, /memories, /actions, /clear or /mode off. "
+        print("Use /desktop, /history, /tokens, /memories, /actions, /clear or /mode off. "
               "Falcon proposals and reviews use local Ollama.")
     if not private:
         print("Use /routing ollama, /routing codex or /routing auto. "
@@ -149,6 +156,9 @@ async def dialogue(session, profile=None, actions=None):
         parts = text.split(maxsplit=1)
         verb = parts[0].casefold()
         if services:
+            if desktop.handle(text):
+                services.choice = None
+                continue
             if command == "/mode off":
                 return
             if command == "/provider":

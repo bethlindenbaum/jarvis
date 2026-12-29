@@ -179,6 +179,13 @@ def bounded_request(history, text, note):
 
 
 async def dialogue_loop(connection, action_history=None, observer=None):
+    from contextlib import closing
+    from wayne.desktop.chat import DesktopChat
+    with closing(DesktopChat()) as desktop:
+        return await _dialogue_loop(connection, action_history, observer, desktop)
+
+
+async def _dialogue_loop(connection, action_history, observer, desktop):
     observer = observer or Observer()
     observer.reset()
     if action_history is None:
@@ -201,6 +208,9 @@ async def dialogue_loop(connection, action_history=None, observer=None):
             print("Input cancelled.")
             continue
         if not text:
+            continue
+        if desktop.handle(text):
+            file_choice = None
             continue
         if " ".join(text.casefold().split()) == "/routing trial":
             print("Start /routing trial from Ollama. /provider ollama clears this Codex chat.")

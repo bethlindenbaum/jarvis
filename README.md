@@ -4,6 +4,10 @@ Wayne is a personal engineering assistant built in Python. The current version r
 
 [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Model benchmarks](docs/BENCHMARKS.md) · [Optional ideas](docs/FUTURE_IDEAS.md)
 
+## Mac controls in chat
+
+Type `/desktop on` in a conversation, then try `Open Safari` or `Minimize Safari`. Use `/undo` to reverse a window change. For a single local request, try `/desktop windows Safari`. [Scope, approvals and privacy](docs/STEP_15.md).
+
 ## Choose a session
 
 Run `python3 main.py` in the activated environment. Interactive startup offers **Efficiency**. Answer `y` to allow ordinary cloud chat for that session. Enter or `n` opens the original local terminal. The offer does not save consent. For a strict local-only session, choose Private. See the [Step 13.9 results and limits](docs/STEP_13_9.md).
@@ -21,7 +25,7 @@ Run `python3 main.py` in the activated environment. Interactive startup offers *
 
 **Native streams replies.** Press Ctrl+C during generation to stop the current answer. Wait for confirmation, then continue the conversation. Use `/timing` for the last response. If a previously interrupted chat offers `recover` in the browser, select it to continue without automatic replay. [Limits and verification](docs/STEP_13_12.md).
 
-**Native has separate controls.** Choose `new` or `browse`. Native chats persist in Codex, including approved shares. Only Wayne-created, unchanged threads support direct resume and fork. Other conversations can supply a reviewed excerpt. No file or desktop tools.
+**Native has separate controls.** Choose `new` or `browse`. Native chats persist in Codex, including approved shares. Only Wayne-created, unchanged threads support direct resume and fork. Other conversations can supply a reviewed excerpt. The model has no file or desktop tools. The terminal handles desktop requests locally.
 
 Inside the original terminal, `/mode efficiency`, `/mode intelligence` and `/mode private` open fresh sessions. Inside a session, `/provider` shows status, `/history` shows the last 50 completed chat exchanges locally and `/clear` clears the session. The complete display log is never sent as a request. Sessions end with `exit`. Use `/mode off` to return to the original terminal. A private-only launch exits instead. Sessions do not save a recap. Piped input retains the original terminal unless a mode is selected. Set `STARTUP_MODE` in config.py to change the interactive offer.
 
@@ -200,7 +204,7 @@ If a decision changes, write a self-contained replacement such as `/handoff Finc
 
 ## Optional Codex text chat
 
-In the original local terminal, Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Ordinary requests include up to 12 recent complete exchanges. The serialized dialogue limit is 24 KiB, excluding platform instructions and the persona. Older pairs drop first. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. Codex mode has no file operations or desktop controls. Exiting from Codex skips recap generation. A failed request pauses Codex. Wayne retains completed exchanges in memory while this session stays open.
+In the original local terminal, Wayne starts on Ollama. Switching clears the current conversation without saving a recap. Declining keeps the local chat. In Codex mode, the prompt reads `You [Codex]`. The persona, names and current Codex dialogue go to OpenAI using the signed-in Codex allowance. Ordinary requests include up to 12 recent complete exchanges. The serialized dialogue limit is 24 KiB, excluding platform instructions and the persona. Older pairs drop first. Use `/clear` to start fresh and limit context growth. Prior local turns, saved preferences and recaps are excluded from ordinary Codex requests. The Codex model has no file or desktop tools. Local terminal commands are separate. Exiting from Codex skips recap generation. A failed request pauses Codex. Wayne retains completed exchanges in memory while this session stays open.
 
 ### Recover a paused Codex chat
 

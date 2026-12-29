@@ -71,6 +71,11 @@ note = None
 pairs_since_resume = 0
 
 
+from wayne.desktop.chat import DesktopChat
+import atexit
+
+desktop = DesktopChat()
+atexit.register(desktop.close)
 observer = Observer()
 if __name__ == "__main__":
     import sys
@@ -120,12 +125,16 @@ while True:
 
     if not user_input:
         continue
+    if desktop.handle(user_input):
+        file_choice = None
+        continue
     if user_input.split()[0].casefold() == "/mode":
         from wayne.routing.modes import PROFILES
         from wayne.routing.trial import run
         file_choice = None
         selection = user_input.casefold().split()
         if len(selection) == 2 and selection[1] in PROFILES:
+            desktop.close()
             if asyncio.run(run(selection[1], action_history)) == "exit":
                 save_session(summary, messages[1:])
                 break
@@ -135,6 +144,7 @@ while True:
     if " ".join(user_input.casefold().split()) == "/routing trial":
         from wayne.routing.trial import run
         file_choice = None
+        desktop.close()
         asyncio.run(run())
         continue
     if handle_routing(user_input, observer):
@@ -196,6 +206,7 @@ while True:
         print("Use /provider codex for text-only chat.")
         continue
     if command == "/provider codex":
+        desktop.close()
         from wayne.providers.codex_chat import chat
         try:
             outcome = asyncio.run(chat(action_history, observer))
@@ -228,7 +239,7 @@ while True:
 
     if user_input.startswith("/"):
         print("Unknown command. Available commands are /memory, /memories, "
-              "/summary, /history, /context, /tokens, /handoff, /resume, /simulate, /propose, /review, /routing, /actions, /mode, /provider, /clear and exit.")
+              "/summary, /history, /context, /tokens, /handoff, /resume, /simulate, /propose, /review, /routing, /actions, /desktop, /mode, /provider, /clear and exit.")
         continue
 
     # Transcript lookups are read-only, like /history. Quoting a message

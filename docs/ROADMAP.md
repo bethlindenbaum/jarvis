@@ -142,6 +142,13 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **14.10** · [Desktop reliability checks](STEP_14_10.md) passed on one physical display. Physical cross-monitor verification remains open.
 
+**15.1 complete.** [Local desktop controls in conversation](STEP_15.md) support one-shot commands and opt-in direct requests alongside ordinary chat.
+
+**Proposed 15.2.** Improve ambiguous request handling and follow-up references while keeping local window details out of cloud chat.
+
+**Tentative 20.1 — deferred hardware check.** Before cross-monitor gesture controls, [verify actual transfers, undo and display disconnection](STEP_14_10.md) with the MacBook and external monitor. Run earlier when hardware is available. This does not block Step 15.
+
+
 | Step | Planned work |
 | --- | --- |
 | 13.1–13.4 | Integrate Codex with scoped engineering tasks, action approvals and verification. |

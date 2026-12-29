@@ -72,6 +72,13 @@ async def choose(session):
 
 
 async def terminal(session):
+    from contextlib import closing
+    from wayne.desktop.chat import DesktopChat
+    with closing(DesktopChat()) as desktop:
+        return await _terminal(session, desktop)
+
+
+async def _terminal(session, desktop):
     session.load()
     choice = input("Type new for a saved chat, browse for local history, or Enter to exit: ").strip()
     data = None
@@ -83,7 +90,7 @@ async def terminal(session):
     elif choice != "new":
         return
     print("OpenAI receives your messages and Wayne's persona using Codex allowance. "
-          "Native chats persist in Codex. No desktop or file tools.")
+          "Native chats persist in Codex. Codex has no desktop or file tools. Use /desktop for local Mac controls.")
     if not confirm(f"Start {choice} session?"):
         return
     prefix = ""
@@ -96,6 +103,8 @@ async def terminal(session):
         if prompt in ("exit", "/exit"):
             return
         if not prompt:
+            continue
+        if desktop.handle(prompt):
             continue
         if prompt == "/timing":
             print(timing)

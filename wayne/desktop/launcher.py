@@ -164,42 +164,51 @@ def interact(switcher):
             text = input("Mac launcher > ").strip()
             if text in ("exit", "/exit"):
                 return
-            query = focus.request(text)
-            if query:
-                switcher.handle(query)
-                continue
-            app, explicit = window_request(text)
-            if not app:
-                try:
-                    proposal = interpret.suggest(text)
-                except ModelError:
-                    print("Local model unavailable. Use /place #1 macbook left with your window number.")
-                except ValueError as error:
-                    print(error)
-                else:
-                    if proposal:
-                        print("Local model suggestion. Check the window and layout before approving.")
-                        switcher.handle(proposal)
-                    else:
-                        print(HELP, focus.HELP)
-                continue
-            plan = launcher.propose(app)
-            if isinstance(plan, Running):
-                existing(switcher, app, explicit)
-                continue
-            if isinstance(plan, str):
-                print(plan)
-                continue
-            print(f"Open {app} on this Mac. The app may restore its previous windows.")
-            try:
-                answer = input("Allow once? [y/N] ").strip().casefold()
-            except (KeyboardInterrupt, EOFError):
-                print(launcher.decide(plan))
-                continue
-            decision = Decision.APPROVE_ONCE if answer in ("y", "yes") else Decision.DENY
-            print(launcher.decide(plan, decision))
+            if not dispatch(text, switcher, launcher):
+                print(HELP, focus.HELP)
         except EOFError:
             return
         except KeyboardInterrupt:
             print("Stopped. If a launch had started, check the app before retrying.")
             return
+
+
+def dispatch(text, switcher, launcher, *, suggest=True):
+    """Run one typed launcher request. Never interpret generated chat output."""
+    query = focus.request(text)
+    if query:
+        switcher.handle(query)
+        return True
+    app, explicit = window_request(text)
+    if not app:
+        if not suggest:
+            return False
+        try:
+            proposal = interpret.suggest(text)
+        except ModelError:
+            print("Local model unavailable. Use /place #1 macbook left with your window number.")
+        except ValueError as error:
+            print(error)
+        else:
+            if proposal:
+                print("Local model suggestion. Check the window and layout before approving.")
+                switcher.handle(proposal)
+            else:
+                return False
+        return True
+    plan = launcher.propose(app)
+    if isinstance(plan, Running):
+        existing(switcher, app, explicit)
+        return True
+    if isinstance(plan, str):
+        print(plan)
+        return True
+    print(f"Open {app} on this Mac. The app may restore its previous windows.")
+    try:
+        answer = input("Allow once? [y/N] ").strip().casefold()
+    except (KeyboardInterrupt, EOFError):
+        print(launcher.decide(plan))
+        return True
+    decision = Decision.APPROVE_ONCE if answer in ("y", "yes") else Decision.DENY
+    print(launcher.decide(plan, decision))
+    return True
