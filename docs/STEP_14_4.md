@@ -13,7 +13,7 @@ Display numbers follow the snapshot's x then y order. Bounds are logical points.
 | Request and state | Desired outcome |
 | --- | --- |
 | “Open another Safari window” or “Open a new Safari window” | For a supported app, create one additional window without asking again whether a new window is wanted. Preserve original windows. |
-| “Open a Safari window” with a usable window already open | Ask “Safari already has a window open. Would you like another?” Declining must leave the current windows intact. |
+| “Open a Safari window” with a usable window already open | Focus the existing window without asking or creating another. |
 | Open an already-running single-window app | Say it is already open and bring the existing window to the front. |
 | Running app with no usable window | Reopen or create its first window where supported. Do not treat the running process as a window. |
 | Unknown capability or uncertain window state | Clarify or report uncertainty without guessing or launching a second app instance. |

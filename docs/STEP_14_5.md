@@ -5,7 +5,7 @@ Run `python3 main.py --mode launch` in an interactive Mac terminal. Use `focus S
 ## Selecting a specific window
 
 1. Enter `/windows Safari` in **launch** mode. It lists standard Accessibility windows for the named app, with position, size and state. No window titles are read.
-2. Use a number from that list, for example `/focus #2`. These session numbers are independent of the system IDs shown by **inventory**. Each list replaces the previous selection set. If two windows look identical by geometry, do not guess.
+2. Use a number from that list, for example `/focus #2`. These session numbers are independent of the system IDs shown by **inventory**. Window numbers stay stable across lookups within the same launcher session while macOS retains the window reference. If two windows look identical by geometry, do not guess.
 3. Check the preview. It states whether a minimized window will be restored. Type `y` or `yes` within 60 seconds to approve once. Any other answer declines.
 4. Return to the launcher and type `/back` to propose returning to the target active immediately before the last verified switch. This can be your terminal or editor because typing there brings it forward. The previous target is session-local. If Wayne could not observe an exact focused window, it remembers the previous app only.
 

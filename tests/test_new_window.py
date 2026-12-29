@@ -21,10 +21,10 @@ class NewWindowTests(TestCase):
                      "open a Safari window https://example.org", "open another Safari window\ny"):
             self.assertEqual(launcher.window_request(text), (None, False))
 
-    def run_case(self, replies, name="Safari", explicit=False, answer="n"):
+    def run_case(self, replies, name="Safari", explicit=False):
         helper = Mock()
         helper.call.side_effect = replies
-        with patch("builtins.input", side_effect=[answer]) as ask, redirect_stdout(StringIO()) as out:
+        with patch("builtins.input", side_effect=AssertionError("Unexpected prompt")) as ask, redirect_stdout(StringIO()) as out:
             launcher.existing(helper, name, explicit)
         return helper, ask, out.getvalue()
 
@@ -34,23 +34,27 @@ class NewWindowTests(TestCase):
                                        app, True)
             ask.assert_not_called()
             self.assertIn("Verified one new", out)
-            self.assertEqual(h.call.call_args_list, [call(dict(command="openExisting", name=app)),
+            self.assertEqual(h.call.call_args_list, [call(dict(command="openAdditional", name=app)),
                                                     call(dict(command="create"))])
 
-    def test_confirm(self):
-        h, ask, out = self.run_case([dict(status="offer", count=1), dict(status="created", count=2)],
-                                   answer="yes")
-        ask.assert_called_once()
-        self.assertIn("Verified one new", out)
-        self.assertEqual(h.call.call_count, 2)
+    def test_focus_existing(self):
+        for app in ("Safari", "TextEdit"):
+            h, ask, out = self.run_case([dict(status="preview"), dict(status="verified")], app)
+            ask.assert_not_called()
+            self.assertIn(f"{app} is in front", out)
+            self.assertEqual(h.call.call_args_list, [call(dict(command="openExisting", name=app)),
+                                                    call(dict(command="apply"))])
 
-    def test_cancel(self):
-        for answer in ("", "no", "y and another", EOFError, KeyboardInterrupt):
-            h, ask, out = self.run_case([dict(status="offer", count=1), dict(status="cancelled")],
-                                       answer=answer)
-            ask.assert_called_once()
-            self.assertEqual(h.call.call_args_list[-1], call(dict(command="cancel")))
-            self.assertIn("Cancelled", out)
+    def test_never_duplicate_on_ordinary_open(self):
+        h, ask, _ = self.run_case([dict(status="offer", count=2), dict(status="cancelled")])
+        ask.assert_not_called()
+        self.assertEqual(h.call.call_args_list[-1], call(dict(command="cancel")))
+
+    def test_focus_failure_does_not_create(self):
+        h, ask, out = self.run_case([dict(status="preview"), dict(status="changed")])
+        ask.assert_not_called()
+        self.assertEqual(h.call.call_count, 2)
+        self.assertNotIn("is in front", out)
 
     def test_empty(self):
         h, ask, out = self.run_case([dict(status="offer", count=0), dict(status="created", count=1)])
@@ -72,7 +76,7 @@ class NewWindowTests(TestCase):
         self.assertIn("Already in front", out)
 
     def test_changed(self):
-        h, _, out = self.run_case([dict(status="offer", count=1), dict(status="changed")], answer="y")
+        h, _, out = self.run_case([dict(status="offer", count=1), dict(status="changed")], explicit=True)
         self.assertIn("expired", out)
         self.assertEqual(h.call.call_count, 2)
 

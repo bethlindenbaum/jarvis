@@ -23,11 +23,11 @@ def check(app):
             print("No existing window. Skipping duplicate test.")
             return
         if app != "Calculator":
-            with patch("builtins.input", return_value="n") as ask:
+            with patch("builtins.input", side_effect=AssertionError("Unexpected prompt")) as ask:
                 existing(switcher, app, False)
-                ask.assert_called_once()
+                ask.assert_not_called()
             if ids() != before or switcher.call(dict(command="create"))["status"] != "changed":
-                raise RuntimeError("Denial or replay check failed")
+                raise RuntimeError("Focus or replay check failed")
         with patch("builtins.input", side_effect=AssertionError("Unexpected clarification")):
             existing(switcher, app, True)
         after = ids()

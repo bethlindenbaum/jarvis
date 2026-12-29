@@ -126,9 +126,21 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **14.5.** [Switch between existing applications and windows](STEP_14_5.md). App switching verified live. Exact windows and minimized restoration require Accessibility.
 
-**14.5.1 complete.** [Additional windows and app-specific capabilities](STEP_14_5_1.md). Follow the [requested window behavior](STEP_14_4.md#requested-behavior-for-subsequent-launcher-and-focus-work) in future focus, launcher and language integration. Explicit new-window requests preserve existing windows, ordinary opens ask before creating another, and running single-window apps come forward with an acknowledgment.
+**14.5.1 complete.** [Additional windows and app-specific capabilities](STEP_14_5_1.md). Follow the [requested window behavior](STEP_14_4.md#requested-behavior-for-subsequent-launcher-and-focus-work) in future focus, launcher and language integration. Explicit new-window requests preserve existing windows, ordinary opens focus an existing window, and running single-window apps come forward with an acknowledgment.
 
-**Proposed 14.6.** Move and resize selected windows with a geometry preview, verification and undo.
+**14.6 complete.** [Move and resize a selected window](STEP_14_6.md) with a geometry preview, verification and undo.
+
+**14.7 complete.** [Local placement phrases](STEP_14_7.md) resolve app names, window numbers and relative displays before the usual approval.
+
+**14.8 complete.** [Local model placement suggestions](STEP_14_8.md) cover additional phrasing and reuse the launcher’s approval, verification and undo.
+
+**14.9** · [Minimize, restore and maximize](STEP_14_9.md) in the Mac launcher.
+
+**14.9.1 complete.** [Stable window numbers, global listing and combined restore and maximize](STEP_14_9.md#step-1491--minimized-windows-and-stable-numbers).
+
+**14.9.2 complete.** [Unified desktop undo](STEP_14_9.md#step-1492--unified-desktop-undo) reverses minimize, restore and placement changes in order.
+
+**14.10** · [Desktop reliability checks](STEP_14_10.md) passed on one physical display. Physical cross-monitor verification remains open.
 
 | Step | Planned work |
 | --- | --- |

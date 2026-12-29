@@ -8,12 +8,13 @@ from threading import Lock
 from time import monotonic, sleep
 
 from wayne.actions.permissions import Decision
-from wayne.desktop import focus
+from wayne.desktop import focus, interpret
+from wayne.brain import ModelError
 
 APPS = ("Calculator", "TextEdit", "Safari")
 HELP = ("Type Open Calculator, Open TextEdit, Open Safari, or exit. "
         "For a running app, 'Open another Safari window' requests one immediately. "
-        "Opening an already-running Calculator brings it forward.")
+        "Ordinary opens bring an existing window forward. Unrecognized placement phrases use local Ollama.")
 STATUS = {
     "missing": "is unavailable at its expected system location.",
     "conflict": "could not be identified safely. No launch requested.",
@@ -107,16 +108,16 @@ class Launcher:
 def existing(switcher, app, explicit):
     """A direct launcher request is scoped to this one verified target."""
     try:
-        reply = switcher.call(dict(command="openExisting", name=app))
+        reply = switcher.call(dict(command="openAdditional" if explicit else "openExisting", name=app))
         status = reply["status"]
-        if app == "Calculator" and status in ("preview", "already"):
-            print("Calculator is already open.")
+        if (not explicit or app == "Calculator") and status in ("preview", "already"):
+            print(f"{app} is already open.")
             if status == "already":
                 print("Already in front.")
                 return
             result = switcher.call(dict(command="apply"))["status"]
             if result in ("already", "verified"):
-                print("Calculator is in front.")
+                print(f"{app} is in front.")
             else:
                 print(focus.MESSAGES.get(result, "Focus unverified."))
             return
@@ -127,14 +128,9 @@ def existing(switcher, app, explicit):
         if type(count) is not int or count < 0:
             raise ValueError
         if count and not explicit:
-            try:
-                yes = input(f"{app} is already running. Open another window? [y/N] ").strip().casefold()
-            except (KeyboardInterrupt, EOFError):
-                yes = ""
-            if yes not in ("y", "yes"):
-                switcher.call(dict(command="cancel"))
-                print("Cancelled. No window requested.")
-                return
+            switcher.call(dict(command="cancel"))
+            print("Existing window could not be focused. No new window requested.")
+            return
         result = switcher.call(dict(command="create"))
         if (result["status"] == "created" and type(result.get("count")) is int
                 and result["count"] == count + 1):
@@ -174,7 +170,18 @@ def interact(switcher):
                 continue
             app, explicit = window_request(text)
             if not app:
-                print(HELP, focus.HELP)
+                try:
+                    proposal = interpret.suggest(text)
+                except ModelError:
+                    print("Local model unavailable. Use /place #1 macbook left with your window number.")
+                except ValueError as error:
+                    print(error)
+                else:
+                    if proposal:
+                        print("Local model suggestion. Check the window and layout before approving.")
+                        switcher.handle(proposal)
+                    else:
+                        print(HELP, focus.HELP)
                 continue
             plan = launcher.propose(app)
             if isinstance(plan, Running):
