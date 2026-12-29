@@ -11,13 +11,25 @@ from wayne.actions.permissions import Decision
 from wayne.desktop import focus
 
 APPS = ("Calculator", "TextEdit", "Safari")
-HELP = "Type Open Calculator, Open TextEdit, Open Safari, or exit."
+HELP = ("Type Open Calculator, Open TextEdit, Open Safari, or exit. "
+        "For a running app, 'Open another Safari window' requests one immediately. "
+        "Opening an already-running Calculator brings it forward.")
 STATUS = {
     "missing": "is unavailable at its expected system location.",
     "conflict": "could not be identified safely. No launch requested.",
     "starting": "is already starting. No new launch requested.",
     "running": "is already running. No new launch requested.",
 }
+
+
+def window_request(text):
+    match = re.fullmatch(
+        r"/?(?:open|launch) (?:(a new|new|another|a) )?(Calculator|TextEdit|Safari) window[.!]?",
+        text.strip(), flags=re.IGNORECASE | re.ASCII)
+    if match:
+        app = next(a for a in APPS if a.lower() == match[2].lower())
+        return app, (match[1] or "").lower() in {"a new", "new", "another"}
+    return parse(text), False
 
 
 def parse(text):
@@ -46,6 +58,10 @@ class Proposal:
     app: str
 
 
+class Running(str):
+    """Already-running outcome, distinct from a string error message."""
+
+
 class Launcher:
     def __init__(self):
         self._pending = None
@@ -55,6 +71,8 @@ class Launcher:
         with self._lock:
             self._pending = None
             status = helper("inspect", app)
+            if status == "running":
+                return Running(f"{app} {STATUS[status]}")
             if status != "ready":
                 return f"{app} " + STATUS.get(status, "status unavailable. No launch requested.")
             plan = Proposal(app)
@@ -86,8 +104,52 @@ class Launcher:
             return f"Could not verify {app}. It may have opened. No automatic retry."
 
 
+def existing(switcher, app, explicit):
+    """A direct launcher request is scoped to this one verified target."""
+    try:
+        reply = switcher.call(dict(command="openExisting", name=app))
+        status = reply["status"]
+        if app == "Calculator" and status in ("preview", "already"):
+            print("Calculator is already open.")
+            if status == "already":
+                print("Already in front.")
+                return
+            result = switcher.call(dict(command="apply"))["status"]
+            if result in ("already", "verified"):
+                print("Calculator is in front.")
+            else:
+                print(focus.MESSAGES.get(result, "Focus unverified."))
+            return
+        if status != "offer" or app not in ("Safari", "TextEdit"):
+            print(focus.MESSAGES.get(status, "Window support unavailable. No action requested."))
+            return
+        count = reply["count"]
+        if type(count) is not int or count < 0:
+            raise ValueError
+        if count and not explicit:
+            try:
+                yes = input(f"{app} is already running. Open another window? [y/N] ").strip().casefold()
+            except (KeyboardInterrupt, EOFError):
+                yes = ""
+            if yes not in ("y", "yes"):
+                switcher.call(dict(command="cancel"))
+                print("Cancelled. No window requested.")
+                return
+        result = switcher.call(dict(command="create"))
+        if (result["status"] == "created" and type(result.get("count")) is int
+                and result["count"] == count + 1):
+            print(f"Verified one new {app} window. {count + 1} open.")
+        elif result["status"] == "changed":
+            print("App, menu or window selection changed or expired. No new window requested.")
+        else:
+            print("Could not verify one new window. Check the app before retrying.")
+    except (OSError, ValueError, KeyError, TypeError, KeyboardInterrupt):
+        switcher.close()
+        print("Window request interrupted. Check the app before retrying.")
+
+
 def run():
-    print("Real Mac controls. Launch and focus changes need one-time approval.")
+    print("Real Mac controls. Starting a closed application requires approval.")
     if not sys.stdin.isatty():
         print("Use an interactive terminal for launch approval.")
         return
@@ -110,11 +172,14 @@ def interact(switcher):
             if query:
                 switcher.handle(query)
                 continue
-            app = parse(text)
+            app, explicit = window_request(text)
             if not app:
                 print(HELP, focus.HELP)
                 continue
             plan = launcher.propose(app)
+            if isinstance(plan, Running):
+                existing(switcher, app, explicit)
+                continue
             if isinstance(plan, str):
                 print(plan)
                 continue

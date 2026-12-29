@@ -1,5 +1,7 @@
 # Step 14.3 · Approved Mac application launches
 
+This records the original launch behavior. For running apps, [Step 14.5.1](STEP_14_5_1.md) supersedes the no-op behavior described below.
+
 Start `python3 main.py --mode launch` in an interactive Mac terminal. This mode can open real apps. The separate `desktop` simulator and `inventory` reader retain their existing behavior. Native chat has no launch tool.
 
 Type `Open Calculator`, `Open TextEdit` or `Open Safari`. Launch and /open also work. Commands are case-insensitive. A closed app gets one approval prompt. Type y or yes within 60 seconds to approve. Enter, Ctrl+C at the approval prompt and all other answers decline. Type exit at the main prompt to leave. A running app is left alone. For example, asking to open Safari when it is already running will not focus it or create a new window.

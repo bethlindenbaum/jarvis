@@ -126,7 +126,9 @@ Local chat, configurable personality, provider interface, rolling context, persi
 
 **14.5.** [Switch between existing applications and windows](STEP_14_5.md). App switching verified live. Exact windows and minimized restoration require Accessibility.
 
-**Proposed 14.5.1.** Additional windows and app-specific capabilities. Follow the [requested window behavior](STEP_14_4.md#requested-behavior-for-subsequent-launcher-and-focus-work) in future focus, launcher and language integration. Explicit new-window requests preserve existing windows, ordinary opens ask before creating another, and running single-window apps come forward with an acknowledgment.
+**14.5.1 complete.** [Additional windows and app-specific capabilities](STEP_14_5_1.md). Follow the [requested window behavior](STEP_14_4.md#requested-behavior-for-subsequent-launcher-and-focus-work) in future focus, launcher and language integration. Explicit new-window requests preserve existing windows, ordinary opens ask before creating another, and running single-window apps come forward with an acknowledgment.
+
+**Proposed 14.6.** Move and resize selected windows with a geometry preview, verification and undo.
 
 | Step | Planned work |
 | --- | --- |

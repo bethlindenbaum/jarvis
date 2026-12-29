@@ -10,7 +10,7 @@ Run `python3 main.py` in the activated environment. Interactive startup offers *
 
 | Command | Use it for |
 | --- | --- |
-| `python3 main.py --mode launch` | [Launch three Mac apps](docs/STEP_14_3.md) or [focus existing apps and windows](docs/STEP_14_5.md) with one-time approval |
+| `python3 main.py --mode launch` | [Launch three Mac apps](docs/STEP_14_3.md), [focus windows](docs/STEP_14_5.md) or [open additional windows](docs/STEP_14_5_1.md). Explicit new-window commands act immediately in a running app. |
 | `python3 main.py --mode inventory` | [Read-only Mac inventory](docs/STEP_14_2.md) of real apps and displays. Use [/windows Safari](docs/STEP_14_4.md) for a fresh local window snapshot |
 | `python3 main.py --mode desktop` | [Simulated desktop](docs/STEP_14_1.md) with local proposals, approval and undo. No real Mac control |
 | `python3 main.py --mode native` | [Saved Codex sessions](docs/STEP_13_11.md) with local previews, approved excerpt copies and Wayne thread forks |
